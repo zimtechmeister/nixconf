@@ -41,6 +41,8 @@
       yt-dlp
       antigravity-cli
       antigravity-hub
+      antigravity-acp
+      t3code
 
       # Languages
       openjdk25
