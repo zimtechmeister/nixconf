@@ -27,6 +27,7 @@
       tealdeer
       bottom
       lazygit
+      gh
       killall
       gzip
       zip

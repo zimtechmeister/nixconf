@@ -1,6 +1,11 @@
 {
-  flake.nixosModules.ssh = {
-    programs.ssh.startAgent = true;
+  flake.nixosModules.ssh = {lib, ...}: {
+    programs.ssh = {
+      startAgent = lib.mkDefault true;
+      extraConfig = ''
+        AddKeysToAgent yes
+      '';
+    };
     services.fail2ban = {
       enable = true;
     };

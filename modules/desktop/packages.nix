@@ -14,6 +14,7 @@
       pulsemixer
       pavucontrol
       easyeffects
+      pipewire.jack
 
       self.packages.${pkgs.stdenv.hostPlatform.system}.helium
       firefox
@@ -42,7 +43,6 @@
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      jack.enable = true;
       wireplumber.enable = true;
     };
 
