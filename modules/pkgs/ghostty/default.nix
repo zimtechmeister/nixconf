@@ -76,7 +76,7 @@
           base=$(basename "$file")
           new_base=$(echo "$base" | sed 's/ghostty/ghostty-wrapped/')
           new_file="$dir/$new_base"
-          
+
           # If it's a symlink, copy the target to make it a writable file
           if [ -L "$file" ]; then
             target=$(readlink "$file")
@@ -85,7 +85,7 @@
           else
             mv "$file" "$new_file"
           fi
-          
+
           chmod +w "$new_file"
           substituteInPlace "$new_file" \
             --replace "Name=Ghostty" "Name=Ghostty (Wrapped)" \
