@@ -29,85 +29,62 @@
       selection-foreground = #${theme.colors.base05}
     '';
   in {
-    packages.ghostty-wrapped = pkgs.symlinkJoin {
-      name = "ghostty-wrapped";
+    packages.ghostty = pkgs.symlinkJoin {
+      name = "ghostty";
       paths = [
         pkgs.ghostty
         nixTheme
       ];
-      nativeBuildInputs = [pkgs.makeWrapper];
       postBuild = ''
-        # Wrap ghostty (fully configured with the custom config file)
-        wrapProgram $out/bin/ghostty \
-          --add-flags "--config-file=${./config}" \
-          --set GHOSTTY_RESOURCES_DIR "$out/share/ghostty" \
-          --prefix PATH : "$out/bin"
+        # Replace bin/ghostty with a wrapper that only injects --config-file when
+        # launching the terminal/daemon, keeping CLI +actions (e.g. +ssh, +list-themes)
+        # and --help/--version working.
+        rm -f "$out/bin/ghostty" "$out/bin/.ghostty-wrapped"
+        cat > "$out/bin/ghostty" <<EOF
+        #!${pkgs.runtimeShell}
+        export GHOSTTY_RESOURCES_DIR="$out/share/ghostty"
+        export PATH="$out/bin\''${PATH:+:\$PATH}"
+        case "\''${1:-}" in
+          +*|-h|--help|--version)
+            exec -a "\$0" "${pkgs.ghostty}/bin/ghostty" "\$@"
+            ;;
+          *)
+            exec -a "\$0" "${pkgs.ghostty}/bin/ghostty" --config-file="${./config}" "\$@"
+            ;;
+        esac
+        EOF
+        chmod +x "$out/bin/ghostty"
 
-        # Rename the wrapper binary to ghostty-wrapped
-        mv $out/bin/ghostty $out/bin/ghostty-wrapped
-
-        # Fix hardcoded paths in desktop files, shell completions, and other integration files
+        # Rewrite hardcoded upstream bin references in systemd/dbus service files
         upstream="${pkgs.ghostty}"
-
-        # Recursively replace directory symlinks under $out (except bin/) with real directories
-        # so we can write to the files inside them.
-        resolve_dir_symlinks() {
-          local dir="$1"
-          find "$dir" -mindepth 1 -maxdepth 1 -type l | while read -r sym; do
-            if [ -d "$sym" ]; then
-              local target
-              target=$(readlink "$sym")
-              rm "$sym"
-              mkdir -p "$sym"
-              cp -r "$target"/* "$sym/"
-              resolve_dir_symlinks "$sym"
+        for rel in \
+          "share/systemd/user/app-com.mitchellh.ghostty.service" \
+          "share/dbus-1/services/com.mitchellh.ghostty.service"
+        do
+          if [ -e "$out/$rel" ]; then
+            cur="$out"
+            IFS='/' read -ra parts <<< "$(dirname "$rel")"
+            for part in "''${parts[@]}"; do
+              cur="$cur/$part"
+              if [ -L "$cur" ]; then
+                target=$(readlink -f "$cur")
+                rm "$cur"
+                mkdir -p "$cur"
+                cp -r "$target"/* "$cur/"
+              fi
+            done
+            if [ -L "$out/$rel" ]; then
+              target=$(readlink -f "$out/$rel")
+              rm "$out/$rel"
+              cp "$target" "$out/$rel"
             fi
-          done
-        }
-
-        # Resolve all directory symlinks under $out/share
-        if [ -d "$out/share" ]; then
-          resolve_dir_symlinks "$out/share"
-        fi
-
-        # Rename desktop files to avoid name collisions and update their contents
-        find "$out/share" -name "*ghostty*.desktop" | while read -r file; do
-          dir=$(dirname "$file")
-          base=$(basename "$file")
-          new_base=$(echo "$base" | sed 's/ghostty/ghostty-wrapped/')
-          new_file="$dir/$new_base"
-
-          # If it's a symlink, copy the target to make it a writable file
-          if [ -L "$file" ]; then
-            target=$(readlink "$file")
-            cp "$target" "$new_file"
-            rm "$file"
-          else
-            mv "$file" "$new_file"
-          fi
-
-          chmod +w "$new_file"
-          substituteInPlace "$new_file" \
-            --replace "Name=Ghostty" "Name=Ghostty (Wrapped)" \
-            --replace "Exec=ghostty" "Exec=ghostty-wrapped"
-        done
-
-        # Find and replace all references to upstream ghostty in text files, pruning bin/ to avoid wrapper loops
-        find -L "$out" -path "$out/bin" -prune -o -type f | while read -r file; do
-          if grep -qI "$upstream" "$file"; then
-            if [ -L "$file" ]; then
-              target=$(readlink "$file")
-              rm "$file"
-              cp "$target" "$file"
-            fi
-            chmod +w "$file"
-            substituteInPlace "$file" \
-              --replace-quiet "$upstream/bin/ghostty" "$out/bin/ghostty-wrapped" \
-              --replace-quiet "$upstream/bin/" "$out/bin/"
+            chmod +w "$out/$rel"
+            substituteInPlace "$out/$rel" \
+              --replace-quiet "$upstream/bin/ghostty" "$out/bin/ghostty"
           fi
         done
       '';
-      meta.mainProgram = "ghostty-wrapped";
+      meta.mainProgram = "ghostty";
     };
   };
 }

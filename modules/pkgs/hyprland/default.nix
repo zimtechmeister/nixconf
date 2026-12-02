@@ -10,7 +10,7 @@
       inherit inputs theme;
       noctalia = self'.packages.noctalia;
       vicinae = self'.packages.vicinae;
-      ghostty = self'.packages.ghostty-wrapped;
+      ghostty = self'.packages.ghostty;
     };
     packages.xdg-desktop-portal-hyprland = inputs.hyprland.packages.${system}.xdg-desktop-portal-hyprland;
     devShells.hyprland = pkgs.mkShell {

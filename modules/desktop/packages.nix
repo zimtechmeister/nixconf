@@ -8,8 +8,7 @@
 
       texliveMedium
 
-      pkgs.ghostty
-      self.packages.${pkgs.stdenv.hostPlatform.system}.ghostty-wrapped
+      self.packages.${pkgs.stdenv.hostPlatform.system}.ghostty
 
       pulsemixer
       pavucontrol

@@ -4,7 +4,7 @@
       terminal-exec = {
         enable = true;
         settings = {
-          default = ["com.mitchellh.ghostty-wrapped.desktop"];
+          default = ["com.mitchellh.ghostty.desktop"];
         };
       };
       mime.defaultApplications = {
