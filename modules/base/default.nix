@@ -9,7 +9,6 @@
       self.nixosModules.home-manager
       self.nixosModules.nix
       self.nixosModules.base-packages
-      self.nixosModules.plymouth
       self.nixosModules.secrets
       self.nixosModules.shell
       self.nixosModules.ssh
