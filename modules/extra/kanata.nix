@@ -68,6 +68,7 @@
               spc (tap-hold-release 300 175 spc (layer-toggle nav))
               bsp (tap-hold-release 300 175 bspc (layer-toggle nav))
               lal (tap-hold-release 300 175 lalt (layer-toggle nav))
+              del (tap-hold-release 300 175 del (layer-toggle nav))
 
               ;; Homerow Mods
               ;; Left Hand
@@ -109,7 +110,7 @@
               _    _    7    8    9    0    _    -    =    [    ]    _    _    _
               _    _    @4   @5   @6   _    @le  @do  @up  @ri  _    _    _
               _    _    1    2    3    _    _    _    _    _    \    _
-              _    _    _              _              _    _    _
+              _    _    @del           _              @del _    _
             )
           '';
         };
