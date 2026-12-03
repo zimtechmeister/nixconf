@@ -23,6 +23,8 @@
 
       nautilus
       kdePackages.dolphin
+      adwaita-icon-theme
+      adwaita-icon-theme-legacy
       go-mtpfs
       zathura
       mpv
