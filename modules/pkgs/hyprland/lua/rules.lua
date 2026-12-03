@@ -14,3 +14,11 @@ hl.window_rule({
     },
     no_blur = true,
 })
+
+hl.window_rule({
+    name = "terminal-tag",
+    match = {
+        class = "^(Alacritty|kitty|com\\.mitchellh\\.ghostty|foot|org\\.codeberg\\.dnkl\\.foot|wezterm|org\\.wezfurlong\\.wezterm)$",
+    },
+    tag = "+terminal",
+})

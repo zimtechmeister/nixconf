@@ -71,12 +71,64 @@ local move_right = function()
     end
 end
 
+-- Send with explicit mods to the focused surface by omitting the window target,
+-- so universal clipboard shortcuts reach both normal windows and focused
+-- layer-shell surfaces (e.g. vicinae). The down/up split works around
+-- Hyprland send_shortcut sometimes leaving synthetic key state stuck/repeating.
+-- https://github.com/hyprwm/Hyprland/discussions/14099
+local function send_shortcut_once(mods, key)
+    return function()
+        hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "down" }))
+
+        hl.timer(function()
+            hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "up" }))
+        end, { timeout = 50, type = "oneshot" })
+    end
+end
+
+local function active_surface_is_terminal()
+    -- An exclusive-keyboard layer surface (e.g. launcher) holds keyboard focus
+    -- while hl.get_active_window() still points to the underlying window.
+    for _, layer in ipairs(hl.get_layers() or {}) do
+        if layer.mapped and layer.keyboard_interactivity == 1 then
+            return false
+        end
+    end
+
+    local window = hl.get_active_window()
+    if not window then
+        return false
+    end
+
+    -- Rule-applied tags carry a trailing "*".
+    for _, tag in ipairs(window.tags or {}) do
+        if tag:gsub("%*$", "") == "terminal" then
+            return true
+        end
+    end
+
+    return false
+end
+
+local function universal_clipboard_shortcut(default_mods, default_key, terminal_mods, terminal_key)
+    return function()
+        if active_surface_is_terminal() then
+            send_shortcut_once(terminal_mods, terminal_key)()
+        else
+            send_shortcut_once(default_mods, default_key)()
+        end
+    end
+end
+
 hl.bind("SUPER + Return", hl.dsp.exec_cmd(nix.ghostty .. " +new-window"))
 
 hl.bind("SUPER + S", hl.dsp.exec_cmd(nix.noctalia .. " msg screenshot-fullscreen"))
 
 hl.bind("SUPER + Space", hl.dsp.exec_cmd(nix.vicinae .. " toggle"))
-hl.bind("SUPER + V", hl.dsp.exec_cmd(nix.vicinae .. " vicinae://launch/clipboard/history"))
+hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd(nix.vicinae .. " vicinae://launch/clipboard/history"), { description = "Clipboard history" })
+
+hl.bind("SUPER + C", universal_clipboard_shortcut("CTRL", "C", "CTRL SHIFT", "C"), { description = "Universal copy" })
+hl.bind("SUPER + V", universal_clipboard_shortcut("CTRL", "V", "CTRL SHIFT", "V"), { description = "Universal paste" })
 
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd(nix.noctalia .. " msg bar-toggle"))
 hl.bind("SUPER + SHIFT + M", hl.dsp.exec_cmd(nix.noctalia .. " msg mic-mute"))
