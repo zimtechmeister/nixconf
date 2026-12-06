@@ -43,7 +43,7 @@
       antigravity-cli
       antigravity-hub
       antigravity-acp
-      t3code
+      self.packages.${pkgs.stdenv.hostPlatform.system}.t3code
 
       # Languages
       openjdk25
