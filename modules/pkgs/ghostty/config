@@ -8,9 +8,6 @@ shell-integration-features = ssh-terminfo, ssh-env
 
 theme = "nixTheme"
 
-# Keybinds
-keybind = ctrl+w=close_tab:this
-
 # Allow local config
 config-file = ?~/.config/ghostty/auto/theme.ghostty
 config-file = ?~/.config/ghostty/config.ghostty
