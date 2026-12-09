@@ -16,6 +16,7 @@
 
       self.nixosModules.base
       self.nixosModules.default-desktop
+      self.nixosModules.eac
 
       # self.nixosModules.gaming
       # self.nixosModules.virt-manager
