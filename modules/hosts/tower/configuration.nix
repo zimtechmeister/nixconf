@@ -18,8 +18,8 @@
       self.nixosModules.default-desktop
       self.nixosModules.eac
 
-      # self.nixosModules.gaming
-      # self.nixosModules.virt-manager
+      self.nixosModules.gaming
+      self.nixosModules.virt-manager
     ];
 
     hardware.facter.reportPath = ./facter.json;
