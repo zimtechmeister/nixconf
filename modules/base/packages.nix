@@ -6,9 +6,7 @@
       wget
       self.packages.${pkgs.stdenv.hostPlatform.system}.nvim
       # self.packages.${pkgs.stdenv.hostPlatform.system}.starship
-      tuios
       vim
-      helix
       jq
       lsd
       htop
@@ -71,6 +69,10 @@
     environment.sessionVariables = {
       EDITOR = "nvim";
       VISUAL = "nvim";
+    };
+
+    programs.nix-ld = {
+      enable = true;
     };
 
     virtualisation.docker.enable = true;

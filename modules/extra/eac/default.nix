@@ -62,13 +62,8 @@
             };
 
             programs.nix-ld = {
-              enable = true;
               libraries = eacServiceLibs;
             };
-
-            environment.systemPackages = [
-              pkgs.epic-games-launcher
-            ];
 
             # Epic's installer writes its binary and vendor units to these directories
             # and fails if they do not exist.
