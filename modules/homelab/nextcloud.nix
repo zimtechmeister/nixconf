@@ -5,24 +5,16 @@
     lib,
     ...
   }: {
-    # SOPS placeholder:
-    # 1. Add secret to secrets.yaml or secrets/hosts/optiplex3000.yaml:
-    #    nextcloud-admin-pass: "..."
-    # 2. Uncomment the sops.secrets entry and switch adminpassFile below:
-    # sops.secrets."nextcloud-admin-pass" = {
-    #   owner = "nextcloud";
-    #   group = "nextcloud";
-    #   # sopsFile = ../../secrets/hosts/optiplex3000.yaml;
-    # };
-
-    # Temporary plaintext fallback / placeholder
-    environment.etc."nextcloud-admin-pass".text = lib.mkDefault "";
+    # Note: In NixOS 26.05+, adminuser/adminpassFile were removed.
+    # Create an admin user after installation with:
+    #   nextcloud-occ user:add <username>
+    #   nextcloud-occ group:adduser admin <username>
 
     services = {
       nextcloud = {
         enable = true;
         # need to manually increment with new nextcloud versions
-        package = pkgs.nextcloud32;
+        package = pkgs.nextcloud35;
         hostName = "localhost";
         https = false;
         configureRedis = true;
@@ -31,9 +23,6 @@
         # home = "/var/lib/nextcloud";
         config = {
           dbtype = "sqlite";
-          adminuser = "root";
-          adminpassFile = lib.mkDefault "/etc/nextcloud-admin-pass";
-          # adminpassFile = config.sops.secrets."nextcloud-admin-pass".path;
         };
         settings = {
           default_phone_region = "DE";
