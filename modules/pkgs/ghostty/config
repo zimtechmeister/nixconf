@@ -1,5 +1,5 @@
 # Font Settings
-font-family = "Maple Mono NF"
+font-family = "@monospaceFont@"
 font-size = 12
 
 # Window Options

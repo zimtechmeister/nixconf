@@ -29,8 +29,8 @@
 
   fonts = {
     monospace = {
-      name = "Maple Mono NF";
-      package = ["maple-mono" "NF"];
+      name = "JetBrainsMono Nerd Font";
+      package = ["nerd-fonts" "jetbrains-mono"];
     };
     sansSerif = {
       name = "Geist";

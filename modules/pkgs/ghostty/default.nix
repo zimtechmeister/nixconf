@@ -28,6 +28,9 @@
       selection-background = #${theme.colors.base03}
       selection-foreground = #${theme.colors.base05}
     '';
+    ghosttyConfig = pkgs.replaceVars ./config {
+      monospaceFont = theme.fonts.monospace.name;
+    };
   in {
     packages.ghostty = pkgs.symlinkJoin {
       name = "ghostty";
@@ -49,7 +52,7 @@
             exec -a "\$0" "${pkgs.ghostty}/bin/ghostty" "\$@"
             ;;
           *)
-            exec -a "\$0" "${pkgs.ghostty}/bin/ghostty" --config-file="${./config}" "\$@"
+            exec -a "\$0" "${pkgs.ghostty}/bin/ghostty" --config-file="${ghosttyConfig}" "\$@"
             ;;
         esac
         EOF
