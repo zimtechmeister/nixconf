@@ -25,6 +25,8 @@
 
     # Networking
     networking.networkmanager.enable = true;
+    # Prevent nixos-facter from enabling per-interface dhcpcd alongside NetworkManager
+    hardware.facter.detected.dhcp.enable = false;
     # networking.hostName; declared in host-specific configuration
 
     # Time and Locale

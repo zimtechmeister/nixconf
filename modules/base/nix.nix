@@ -43,8 +43,6 @@
       settings = {
         trusted-users = [
           "root"
-          "tim"
-          "@wheel"
         ];
         substituters = [
           "https://cache.nixos.org"
