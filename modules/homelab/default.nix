@@ -5,7 +5,6 @@
       self.nixosModules.newt
       self.nixosModules.nextcloud
 
-      # self.nixosModules.dyndns
       # self.nixosModules.minecraft-server
       # self.nixosModules.paperless
     ];
