@@ -27,7 +27,7 @@
         settings = {
           default_phone_region = "DE";
           trusted_domains = [
-            "nextcloud.timzechmeister.de"
+            "nextcloud.zechmeister.top"
             "192.168.0.3"
             "localhost"
           ];

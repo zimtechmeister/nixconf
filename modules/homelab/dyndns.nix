@@ -17,7 +17,7 @@
 
     services.cloudflare-dyndns = {
       enable = true;
-      domains = ["timzechmeister.de"];
+      domains = ["zechmeister.top"];
       apiTokenFile = lib.mkDefault "/etc/cloudflare-dyndns-api-token";
       # apiTokenFile = config.sops.secrets."cloudflare-dyndns-api-token".path;
       ipv4 = false;

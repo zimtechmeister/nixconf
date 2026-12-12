@@ -20,7 +20,7 @@
     services.newt = {
       enable = true;
       # settings = {
-      #   endpoint = "https://pangolin.timzechmeister.de";
+      #   endpoint = "https://pangolin.zechmeister.top";
       # };
       environmentFile = lib.mkDefault "/etc/newt-secret";
       # environmentFile = config.sops.secrets."newt-secret".path;

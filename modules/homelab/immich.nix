@@ -15,10 +15,10 @@
     services.immich = {
       enable = true;
       port = 2283;
-      # host = "immich.timzechmeister.de";
+      # host = "immich.zechmeister.top";
       openFirewall = false;
       # secretsFile = config.sops.secrets."immich-secrets".path;
-      settings.server.externalDomain = "https://immich.timzechmeister.de";
+      settings.server.externalDomain = "https://immich.zechmeister.top";
       accelerationDevices = null; # null gives access to all devices
     };
 
