@@ -1,10 +1,5 @@
 {
-  flake.nixosModules.nextcloud = {
-    pkgs,
-    config,
-    lib,
-    ...
-  }: {
+  flake.nixosModules.nextcloud = {pkgs, ...}: {
     # Note: In NixOS 26.05+, adminuser/adminpassFile were removed.
     # Create an admin user after installation with:
     #   nextcloud-occ user:add <username>
@@ -15,8 +10,8 @@
         enable = true;
         # need to manually increment with new nextcloud versions
         package = pkgs.nextcloud35;
-        hostName = "localhost";
-        https = false;
+        hostName = "nextcloud.zechmeister.top";
+        https = true;
         configureRedis = true;
         maxUploadSize = "1G";
         # Storage path of nextcloud
@@ -26,8 +21,13 @@
         };
         settings = {
           default_phone_region = "DE";
+          overwriteprotocol = "https";
+          "overwrite.cli.url" = "https://nextcloud.zechmeister.top";
+          trusted_proxies = [
+            "127.0.0.1"
+            "::1"
+          ];
           trusted_domains = [
-            "nextcloud.zechmeister.top"
             "192.168.0.3"
             "localhost"
           ];
@@ -35,6 +35,11 @@
           # "allow_local_remote_servers" = false;
         };
       };
+
+      nginx.virtualHosts."nextcloud.zechmeister.top".serverAliases = [
+        "192.168.0.3"
+        "localhost"
+      ];
     };
   };
 }
