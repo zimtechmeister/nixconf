@@ -26,6 +26,7 @@
       self.nixosModules.users
       self.nixosModules.zram
       self.nixosModules.pangolin
+      self.nixosModules.vps-auto-upgrade
     ];
 
     nixpkgs.hostPlatform = "x86_64-linux";
