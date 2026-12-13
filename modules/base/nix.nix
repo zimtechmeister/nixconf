@@ -4,16 +4,36 @@
   ...
 }: {
   flake.nixosModules.nix-signing-trust = {
-    nix.settings.extra-trusted-public-keys = [
-      "tower-1:mXB5w9rt0s2RDKe+tD30pyMkF19K+a13NtSuUbEb4Ac="
-      "t480-1:HFCZ89XT1JF72ZN9y59rIqPDW8yKCIAOAVlzMjNsYyA="
-    ];
+    config,
+    lib,
+    ...
+  }: {
+    nix.settings =
+      {
+        extra-trusted-public-keys = [
+          "tower-1:mXB5w9rt0s2RDKe+tD30pyMkF19K+a13NtSuUbEb4Ac="
+          "t480-1:HFCZ89XT1JF72ZN9y59rIqPDW8yKCIAOAVlzMjNsYyA="
+          "optiplex3000-1:pIayYzgmtF5D4u4Asq5sonF6L+oIt1JU8kF+lYEuU3Q="
+        ];
+      }
+      // lib.optionalAttrs (config.networking.hostName != "optiplex3000") {
+        connect-timeout = 5;
+        fallback = true;
+        extra-substituters = [
+          "https://harmonia.zechmeister.top"
+        ];
+      };
   };
 
-  flake.nixosModules.nix = {
+  flake.nixosModules.nix = {config, ...}: {
     imports = [
       self.nixosModules.nix-signing-trust
     ];
+
+    sops.secrets."nix-signing-key" = {
+      owner = "root";
+      mode = "0400";
+    };
 
     # this is for the nixd lsp to get the pkgs from the flake if im correct?
     nix.nixPath = ["nixpkgs=${inputs.nixpkgs}"];
@@ -36,20 +56,18 @@
       settings = {
         trusted-users = ["root"];
         experimental-features = ["nix-command" "flakes"];
+        secret-key-files = [
+          config.sops.secrets."nix-signing-key".path
+        ];
       };
     };
     nixpkgs.config.allowUnfree = true;
   };
 
-  flake.nixosModules.nix-workstation = {config, ...}: {
+  flake.nixosModules.nix-workstation = {
     imports = [
       inputs.nix-index-database.nixosModules.default
     ];
-
-    sops.secrets."nix-signing-key" = {
-      owner = "root";
-      mode = "0400";
-    };
 
     programs = {
       nix-index = {
@@ -71,9 +89,6 @@
     };
 
     nix.settings = {
-      secret-key-files = [
-        config.sops.secrets."nix-signing-key".path
-      ];
       extra-substituters = [
         "https://nix-community.cachix.org"
       ];
