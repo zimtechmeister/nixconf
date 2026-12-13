@@ -12,6 +12,6 @@
     # programs.dconf.enable = true; # already set elsewhere dont know if i even need this here?
     virtualisation.spiceUSBRedirection.enable = true;
     services.spice-vdagentd.enable = true;
-    networking.firewall.checkReversePath = false;
+    networking.firewall.checkReversePath = "loose";
   };
 }

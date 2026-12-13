@@ -14,7 +14,7 @@
       inputs.disko.nixosModules.disko
       self.diskoConfigurations.t480
 
-      self.nixosModules.base
+      self.nixosModules.workstation
       self.nixosModules.default-desktop
 
       self.nixosModules.bluetooth

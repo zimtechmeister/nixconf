@@ -20,6 +20,7 @@
       inputs.disko.nixosModules.disko
       self.diskoConfigurations.vps
 
+      self.nixosModules.nix-signing-trust
       self.nixosModules.secrets
       self.nixosModules.ssh
       self.nixosModules.users
@@ -28,6 +29,7 @@
     ];
 
     nixpkgs.hostPlatform = "x86_64-linux";
+    nixpkgs.config.allowUnfree = true;
 
     # Hybrid BIOS + UEFI GRUB so the VPS boots on Netcup's default BIOS
     # and continues booting if UEFI is ever toggled on in the Netcup SCP.
@@ -80,11 +82,6 @@
       };
     };
 
-    # Allow key-based root SSH for remote nixos-rebuild deployments
-    users.users.root.openssh.authorizedKeys.keys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJLOQ37NzU1kJ7ZIgl1t03/z7uiQ0kQ969hQ7U5nY9bY desktop"
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM9wmhtXaBDDL88/DW/yzjX2Hf37kRwWgpTFjxlg+cgL tim@t480"
-    ];
     # No NetworkManager on the VPS
     users.users.tim.extraGroups = lib.mkForce ["wheel"];
 
@@ -104,7 +101,7 @@
         persistent = true;
       };
       settings = {
-        trusted-users = ["root" "@wheel"];
+        trusted-users = ["root"];
         experimental-features = ["nix-command" "flakes"];
       };
     };

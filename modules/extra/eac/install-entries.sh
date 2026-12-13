@@ -99,6 +99,7 @@ fi
 cat >"$esp/loader/loader.conf.tmp" <<EOF
 default eac-generation-*.conf
 timeout 3
+editor no
 EOF
 mv -f "$esp/loader/loader.conf.tmp" "$esp/loader/loader.conf"
 

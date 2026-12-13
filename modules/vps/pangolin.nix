@@ -1,11 +1,18 @@
 {
-  flake.nixosModules.pangolin = {config, ...}: {
+  flake.nixosModules.pangolin = {
+    config,
+    pkgs,
+    ...
+  }: {
     sops.secrets."pangolin-env" = {
       sopsFile = ../../secrets/hosts/vps.yaml;
     };
 
     services.pangolin = {
       enable = true;
+      package = pkgs.fosrl-pangolin.override {
+        edition = "enterprise";
+      };
       baseDomain = "zechmeister.top";
       dashboardDomain = "pangolin.zechmeister.top";
       letsEncryptEmail = "tim.zechmeister03@gmail.com";

@@ -1,11 +1,15 @@
 {inputs, ...}: {
-  flake.nixosModules.secrets = {pkgs, ...}: {
+  flake.nixosModules.secrets = {
+    config,
+    pkgs,
+    ...
+  }: {
     imports = [
       inputs.sops-nix.nixosModules.sops
     ];
 
     sops = {
-      defaultSopsFile = ../../secrets/secrets.yaml;
+      defaultSopsFile = ../../secrets/hosts + "/${config.networking.hostName}.yaml";
       defaultSopsFormat = "yaml";
 
       age = {
