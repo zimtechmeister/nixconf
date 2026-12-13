@@ -9,12 +9,22 @@
     '';
     git = "${pkgs.gitMinimal}/bin/git";
     ssh = "${pkgs.openssh}/bin/ssh";
+    curl = "${pkgs.curl}/bin/curl";
+    journalctl = "${pkgs.systemd}/bin/journalctl";
     nix = "${config.nix.package.out}/bin/nix";
     nixos-rebuild = "${config.system.build.nixos-rebuild}/bin/nixos-rebuild";
     readlink = "${pkgs.coreutils}/bin/readlink";
+    tr = "${pkgs.coreutils}/bin/tr";
     deployKey = config.sops.secrets."github-deploy-key".path;
+    hcUrlPath = config.sops.secrets."healthchecks-update-url".path;
+    notifyBin = config.nixconf.monitoring.notifyBin;
   in {
     sops.secrets."github-deploy-key" = {
+      owner = "root";
+      mode = "0400";
+    };
+
+    sops.secrets."healthchecks-update-url" = {
       owner = "root";
       mode = "0400";
     };
@@ -69,6 +79,34 @@
       script = ''
         set -euo pipefail
 
+        hc_url=""
+        if [ -r "${hcUrlPath}" ]; then
+          hc_url="$(${tr} -d '\r\n' < "${hcUrlPath}")"
+        fi
+
+        hc_ping() {
+          local suffix="''${1:-}"
+          local body="''${2:-}"
+          [ -n "$hc_url" ] || return 0
+          if [ -n "$body" ]; then
+            printf '%s' "$body" | ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 --data-binary @- "''${hc_url}''${suffix}" >/dev/null || true
+          else
+            ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 "''${hc_url}''${suffix}" >/dev/null || true
+          fi
+        }
+
+        on_exit() {
+          local rc=$?
+          if [ "$rc" -ne 0 ]; then
+            local tail_logs
+            tail_logs="$(${journalctl} -u harmonia-flake-update.service -n 30 --no-pager --output=short-iso 2>&1 || true)"
+            hc_ping "/fail" "$tail_logs"
+          fi
+        }
+        trap on_exit EXIT
+
+        hc_ping "/start"
+
         repo="/var/lib/harmonia-updater/nixconf"
         branch="master"
         remote="git@github.com:zimtechmeister/nixconf.git"
@@ -96,12 +134,14 @@
 
         if [ "$lockChanged" = 0 ] && [ "$outPath" = "$current" ]; then
           echo "No flake.lock changes and optiplex3000 is already up to date ($current)."
+          hc_ping "" "Already up to date ($current)"
           exit 0
         fi
 
         echo "Building optiplex3000 (and vps closure)..."
         built="$(${nix} build --no-link --print-out-paths "''${repo}#nixosConfigurations.optiplex3000.config.system.build.toplevel")"
 
+        pushed="no"
         if [ "$lockChanged" = 1 ]; then
           echo "Build succeeded; committing and pushing flake.lock..."
           ${git} -C "$repo" add flake.lock
@@ -110,12 +150,22 @@
             -c user.email="tim.zechmeister03@gmail.com" \
             commit -m "nix flake.lock update"
           ${git} -C "$repo" push origin "HEAD:''${branch}"
+          pushed="yes"
         fi
 
+        switched="no"
         if [ "$built" != "$current" ]; then
           echo "Switching optiplex3000 to $built..."
           ${nixos-rebuild} switch --store-path "$built"
+          switched="yes"
         fi
+
+        summary="$(printf 'Built: %s\nSwitched: %s\nflake.lock pushed: %s\n' "$built" "$switched" "$pushed")"
+        hc_ping "" "$summary"
+        printf '%s' "$summary" | ${notifyBin} \
+          --priority low \
+          --tags white_check_mark \
+          "[optiplex3000] Flake updated" || true
       '';
     };
 

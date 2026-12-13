@@ -16,11 +16,31 @@
 
       self.nixosModules.base
       self.nixosModules.homelab
+      self.nixosModules.monitoring
     ];
 
     hardware.facter.reportPath = ./facter.json;
 
     networking.hostName = "optiplex3000";
+
+    nixconf.monitoring = {
+      smartd = true;
+      diskUsageThreshold = 85;
+      watchedServices = [
+        "harmonia"
+        "harmonia-flake-update"
+        "newt"
+        "immich-server"
+        "immich-machine-learning"
+        "nginx"
+        "phpfpm-nextcloud"
+        "nextcloud-cron"
+        "postgresql"
+        "redis-immich"
+        "redis-nextcloud"
+        "smartd"
+      ];
+    };
 
     boot.loader.limine = {
       secureBoot.autoEnrollKeys.extraArgs = [

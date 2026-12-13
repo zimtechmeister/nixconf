@@ -25,9 +25,20 @@
       self.nixosModules.ssh
       self.nixosModules.users
       self.nixosModules.zram
+      self.nixosModules.monitoring
       self.nixosModules.pangolin
       self.nixosModules.vps-auto-upgrade
     ];
+
+    nixconf.monitoring = {
+      diskUsageThreshold = 85;
+      watchedServices = [
+        "nixos-upgrade"
+        "pangolin"
+        "gerbil"
+        "traefik"
+      ];
+    };
 
     nixpkgs.hostPlatform = "x86_64-linux";
     nixpkgs.config.allowUnfree = true;
