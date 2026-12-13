@@ -1,5 +1,24 @@
 {self, ...}: {
-  flake.nixosModules.harmonia = {config, ...}: {
+  flake.nixosModules.harmonia = {
+    config,
+    pkgs,
+    ...
+  }: let
+    githubKnownHosts = pkgs.writeText "github-known-hosts" ''
+      github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+    '';
+    git = "${pkgs.gitMinimal}/bin/git";
+    ssh = "${pkgs.openssh}/bin/ssh";
+    nix = "${config.nix.package.out}/bin/nix";
+    nixos-rebuild = "${config.system.build.nixos-rebuild}/bin/nixos-rebuild";
+    readlink = "${pkgs.coreutils}/bin/readlink";
+    deployKey = config.sops.secrets."github-deploy-key".path;
+  in {
+    sops.secrets."github-deploy-key" = {
+      owner = "root";
+      mode = "0400";
+    };
+
     # Serve optiplex3000's Nix store as a binary cache (socket-activated, auto-signed),
     # exposed via Pangolin/newt at https://harmonia.zechmeister.top.
     services.harmonia.cache = {
@@ -16,5 +35,98 @@
     system.extraDependencies = [
       self.nixosConfigurations.vps.config.system.build.toplevel
     ];
+
+    # Daily flake updater: updates flake.lock, builds optiplex3000 + vps first,
+    # and only commits & pushes "nix flake.lock update" if the build succeeds.
+    systemd.services.harmonia-flake-update = {
+      description = "Update nixconf flake.lock, build optiplex3000 + vps, and push on success";
+      after = ["network-online.target"];
+      wants = ["network-online.target"];
+      restartIfChanged = false;
+      unitConfig.X-StopOnRemoval = false;
+
+      environment =
+        config.nix.envVars
+        // {
+          HOME = "/root";
+        };
+
+      path = with pkgs; [
+        coreutils
+        gnutar
+        xz.bin
+        gzip
+        gitMinimal
+        openssh
+        config.nix.package.out
+      ];
+
+      serviceConfig = {
+        Type = "oneshot";
+        StateDirectory = "harmonia-updater";
+      };
+
+      script = ''
+        set -euo pipefail
+
+        repo="/var/lib/harmonia-updater/nixconf"
+        branch="master"
+        remote="git@github.com:zimtechmeister/nixconf.git"
+
+        export GIT_SSH_COMMAND="${ssh} -i ${deployKey} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${githubKnownHosts}"
+
+        if [ ! -d "$repo/.git" ]; then
+          ${git} clone --branch "$branch" "$remote" "$repo"
+        else
+          ${git} -C "$repo" fetch origin "$branch"
+          ${git} -C "$repo" checkout -B "$branch" "origin/$branch"
+          ${git} -C "$repo" reset --hard "origin/$branch"
+          ${git} -C "$repo" clean -fd
+        fi
+
+        ${nix} flake update --flake "$repo"
+
+        lockChanged=0
+        if ! ${git} -C "$repo" diff --quiet flake.lock; then
+          lockChanged=1
+        fi
+
+        outPath="$(${nix} eval --raw "''${repo}#nixosConfigurations.optiplex3000.config.system.build.toplevel.outPath")"
+        current="$(${readlink} -f /run/current-system)"
+
+        if [ "$lockChanged" = 0 ] && [ "$outPath" = "$current" ]; then
+          echo "No flake.lock changes and optiplex3000 is already up to date ($current)."
+          exit 0
+        fi
+
+        echo "Building optiplex3000 (and vps closure)..."
+        built="$(${nix} build --no-link --print-out-paths "''${repo}#nixosConfigurations.optiplex3000.config.system.build.toplevel")"
+
+        if [ "$lockChanged" = 1 ]; then
+          echo "Build succeeded; committing and pushing flake.lock..."
+          ${git} -C "$repo" add flake.lock
+          ${git} -C "$repo" \
+            -c user.name="optiplex3000" \
+            -c user.email="tim.zechmeister03@gmail.com" \
+            commit -m "nix flake.lock update"
+          ${git} -C "$repo" push origin "HEAD:''${branch}"
+        fi
+
+        if [ "$built" != "$current" ]; then
+          echo "Switching optiplex3000 to $built..."
+          ${nixos-rebuild} switch --store-path "$built"
+        fi
+      '';
+    };
+
+    systemd.timers.harmonia-flake-update = {
+      description = "Daily nixconf flake update and cache build";
+      wantedBy = ["timers.target"];
+      timerConfig = {
+        OnCalendar = "02:00";
+        RandomizedDelaySec = "15min";
+        Persistent = true;
+      };
+    };
   };
 }
