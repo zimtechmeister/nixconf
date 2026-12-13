@@ -28,6 +28,7 @@
         flags = {
           disable_signup_without_invite = true;
           disable_user_create_org = true;
+          enable_acme_cert_sync = false; # stop log spam maybe will be fixed in the future and can be turned on (default) again
         };
       };
     };
