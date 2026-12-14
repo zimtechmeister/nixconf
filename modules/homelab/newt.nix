@@ -48,7 +48,7 @@
               full-domain = "beszel.zechmeister.top";
               ssl = true;
               enabled = true;
-              auth.sso-enabled = false;
+              auth.sso-enabled = true;
               targets = [
                 {
                   method = "http";
