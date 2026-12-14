@@ -27,6 +27,7 @@
       self.nixosModules.zram
       self.nixosModules.monitoring
       self.nixosModules.pangolin
+      self.nixosModules.crowdsec
       self.nixosModules.vps-auto-upgrade
     ];
 
@@ -37,6 +38,8 @@
         "pangolin"
         "gerbil"
         "traefik"
+        "crowdsec"
+        "crowdsec-firewall-bouncer"
       ];
     };
 
@@ -56,9 +59,35 @@
       efiInstallAsRemovable = true;
     };
 
+    boot.kernel.sysctl = {
+      # SYN flood protection
+      "net.ipv4.tcp_syncookies" = 1;
+      # Loose reverse-path filtering (safe with WireGuard / Gerbil)
+      "net.ipv4.conf.all.rp_filter" = 2;
+      "net.ipv4.conf.default.rp_filter" = 2;
+      # Ignore ICMP redirects and refuse to send them
+      "net.ipv4.conf.all.accept_redirects" = 0;
+      "net.ipv4.conf.default.accept_redirects" = 0;
+      "net.ipv4.conf.all.secure_redirects" = 0;
+      "net.ipv4.conf.default.secure_redirects" = 0;
+      "net.ipv4.conf.all.send_redirects" = 0;
+      "net.ipv4.conf.default.send_redirects" = 0;
+      "net.ipv6.conf.all.accept_redirects" = 0;
+      "net.ipv6.conf.default.accept_redirects" = 0;
+      # Reject source-routed packets
+      "net.ipv4.conf.all.accept_source_route" = 0;
+      "net.ipv4.conf.default.accept_source_route" = 0;
+      "net.ipv6.conf.all.accept_source_route" = 0;
+      "net.ipv6.conf.default.accept_source_route" = 0;
+      # Ignore bogus ICMP error responses and broadcast pings
+      "net.ipv4.icmp_ignore_bogus_error_responses" = 1;
+      "net.ipv4.icmp_echo_ignore_broadcasts" = 1;
+    };
+
     # Static IPv4 + IPv6 networking matching Netcup VPS configuration
     networking = {
       hostName = "vps";
+      nftables.enable = true;
       useNetworkd = true;
       useDHCP = false;
       nameservers = [
