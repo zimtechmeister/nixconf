@@ -41,6 +41,25 @@
               ];
             };
           }
+          // lib.optionalAttrs config.services.beszel.hub.enable {
+            beszel = {
+              name = "beszel";
+              mode = "http";
+              full-domain = "beszel.zechmeister.top";
+              ssl = true;
+              enabled = true;
+              auth.sso-enabled = false;
+              targets = [
+                {
+                  method = "http";
+                  hostname = "127.0.0.1";
+                  port = config.services.beszel.hub.port;
+                  enabled = true;
+                  priority = 100;
+                }
+              ];
+            };
+          }
           // lib.optionalAttrs config.services.harmonia.cache.enable {
             harmonia = {
               name = "harmonia";

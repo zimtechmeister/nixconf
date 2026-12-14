@@ -1,6 +1,7 @@
 {self, ...}: {
   flake.nixosModules.homelab = {
     imports = [
+      self.nixosModules.beszel
       self.nixosModules.harmonia
       self.nixosModules.immich
       self.nixosModules.newt

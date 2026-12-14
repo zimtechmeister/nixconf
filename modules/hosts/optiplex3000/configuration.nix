@@ -27,6 +27,8 @@
       smartd = true;
       diskUsageThreshold = 85;
       watchedServices = [
+        "beszel-hub"
+        "beszel-agent"
         "harmonia"
         "harmonia-flake-update"
         "newt"
