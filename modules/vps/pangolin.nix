@@ -4,8 +4,16 @@
     pkgs,
     ...
   }: {
-    sops.secrets."pangolin-env" = {
-      sopsFile = ../../secrets/hosts/vps.yaml;
+    sops.secrets = {
+      "pangolin-env" = {
+        sopsFile = ../../secrets/hosts/vps.yaml;
+      };
+      # Expected key in secrets/hosts/vps.yaml:
+      #   traefik-env: |
+      #     CF_DNS_API_TOKEN=<cloudflare-zone-dns-edit-token>
+      "traefik-env" = {
+        sopsFile = ../../secrets/hosts/vps.yaml;
+      };
     };
 
     services.pangolin = {
@@ -16,15 +24,18 @@
       baseDomain = "zechmeister.top";
       dashboardDomain = "pangolin.zechmeister.top";
       letsEncryptEmail = "tim.zechmeister03@gmail.com";
+      dnsProvider = "cloudflare";
       openFirewall = true;
       environmentFile = config.sops.secrets."pangolin-env".path;
 
-      # Optional: enable wildcard certs via Cloudflare DNS-01 later:
-      # dnsProvider = "cloudflare";
-      # settings.domains.domain1.prefer_wildcard_cert = true;
-      # (and set services.traefik.environmentFiles with CF_DNS_API_TOKEN)
-
       settings = {
+        domains.domain1.prefer_wildcard_cert = true;
+        server = {
+          # MaxMind-compatible MMDBs packaged in nixpkgs (auto-updated with flake.lock,
+          # no MaxMind account/license key required) for native country/region/ASN rules.
+          maxmind_db_path = "${pkgs.dbip-country-lite}/share/dbip/dbip-country-lite.mmdb";
+          maxmind_asn_path = "${pkgs.dbip-asn-lite}/share/dbip/dbip-asn-lite.mmdb";
+        };
         flags = {
           disable_signup_without_invite = true;
           disable_user_create_org = true;
@@ -44,7 +55,19 @@
     };
 
     services.traefik = {
+      environmentFiles = [
+        config.sops.secrets."traefik-env".path
+      ];
+
       staticConfigOptions = {
+        certificatesResolvers.letsencrypt.acme.dnsChallenge = {
+          resolvers = [
+            "1.1.1.1:53"
+            "1.0.0.1:53"
+          ];
+          propagation.delayBeforeChecks = "10s";
+        };
+
         # Log JSON access entries to stdout (journald, capped by SystemMaxUse)
         # for CrowdSec ingestion while keeping sensitive headers dropped.
         accessLog = {

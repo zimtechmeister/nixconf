@@ -15,6 +15,7 @@
     readlink = "${pkgs.coreutils}/bin/readlink";
     tr = "${pkgs.coreutils}/bin/tr";
     hcUrlPath = config.sops.secrets."healthchecks-update-url".path;
+    netrcFile = config.sops.templates."harmonia-netrc".path;
     notifyBin = config.nixconf.monitoring.notifyBin;
   in {
     sops.secrets."healthchecks-update-url" = {
@@ -76,7 +77,7 @@
       storeHash="''${outPath#/nix/store/}"
       storeHash="''${storeHash%%-*}"
 
-      if ! ${curl} -fsI --connect-timeout 5 --max-time 15 "${cache}/''${storeHash}.narinfo" >/dev/null; then
+      if ! ${curl} -fsI --netrc-file "${netrcFile}" --connect-timeout 5 --max-time 15 "${cache}/''${storeHash}.narinfo" >/dev/null; then
         echo "Target $outPath is not cached on ${cache} yet; skipping upgrade."
         msg="Target $outPath was not cached on ${cache} yet; skipping upgrade."
         hc_ping "" "$msg"

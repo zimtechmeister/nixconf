@@ -7,23 +7,43 @@
     config,
     lib,
     ...
-  }: {
-    nix.settings =
+  }: let
+    useHarmoniaClient = config.networking.hostName != "optiplex3000";
+  in
+    lib.mkMerge [
       {
-        extra-trusted-public-keys = [
+        nix.settings.extra-trusted-public-keys = [
           "tower-1:mXB5w9rt0s2RDKe+tD30pyMkF19K+a13NtSuUbEb4Ac="
           "t480-1:HFCZ89XT1JF72ZN9y59rIqPDW8yKCIAOAVlzMjNsYyA="
           "optiplex3000-1:pIayYzgmtF5D4u4Asq5sonF6L+oIt1JU8kF+lYEuU3Q="
         ];
       }
-      // lib.optionalAttrs (config.networking.hostName != "optiplex3000") {
-        connect-timeout = 5;
-        fallback = true;
-        extra-substituters = [
-          "https://harmonia.zechmeister.top"
-        ];
-      };
-  };
+      (lib.mkIf useHarmoniaClient {
+        nix.settings = {
+          connect-timeout = 5;
+          fallback = true;
+          extra-substituters = [
+            "https://harmonia.zechmeister.top"
+          ];
+          netrc-file = config.sops.templates."harmonia-netrc".path;
+        };
+
+        sops.secrets."harmonia-password" = {
+          sopsFile = ../../secrets/harmonia.yaml;
+        };
+
+        sops.templates."harmonia-netrc" = {
+          owner = "root";
+          group = "wheel";
+          mode = "0440";
+          content = ''
+            machine harmonia.zechmeister.top
+            login nix
+            password ${config.sops.placeholder."harmonia-password"}
+          '';
+        };
+      })
+    ];
 
   flake.nixosModules.nix = {config, ...}: {
     imports = [

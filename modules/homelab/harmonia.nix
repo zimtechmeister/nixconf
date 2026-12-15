@@ -1,6 +1,7 @@
 {self, ...}: {
   flake.nixosModules.harmonia = {
     config,
+    lib,
     pkgs,
     ...
   }: let
@@ -17,6 +18,7 @@
     tr = "${pkgs.coreutils}/bin/tr";
     deployKey = config.sops.secrets."github-deploy-key".path;
     hcUrlPath = config.sops.secrets."healthchecks-update-url".path;
+    harmoniaPasswordPath = config.sops.secrets."harmonia-password".path;
     notifyBin = config.nixconf.monitoring.notifyBin;
   in {
     sops.secrets."github-deploy-key" = {
@@ -29,14 +31,49 @@
       mode = "0400";
     };
 
+    sops.secrets."harmonia-password" = {
+      sopsFile = ../../secrets/harmonia.yaml;
+      owner = config.services.nginx.user;
+      mode = "0400";
+      restartUnits = ["nginx.service"];
+    };
+
     # Serve optiplex3000's Nix store as a binary cache (socket-activated, auto-signed),
-    # exposed via Pangolin/newt at https://harmonia.zechmeister.top.
+    # fronted by nginx HTTP Basic Auth on 127.0.0.1:5001 and exposed via Pangolin/newt
+    # at https://harmonia.zechmeister.top.
     services.harmonia.cache = {
       enable = true;
       signKeyPaths = [config.sops.secrets."nix-signing-key".path];
       settings = {
         bind = "127.0.0.1:5000";
         priority = 30;
+      };
+    };
+
+    # Generate bcrypt htpasswd at runtime from sops secret so no credentials ever enter /nix/store.
+    systemd.services.nginx.preStart = lib.mkBefore ''
+      ${tr} -d '\r\n' < ${harmoniaPasswordPath} | \
+        ${pkgs.apacheHttpd}/bin/htpasswd -niB nix > /run/nginx/harmonia.htpasswd
+      ${pkgs.coreutils}/bin/chmod 0400 /run/nginx/harmonia.htpasswd
+    '';
+
+    services.nginx = {
+      enable = true;
+      virtualHosts."harmonia.zechmeister.top" = {
+        listen = [
+          {
+            addr = "127.0.0.1";
+            port = 5001;
+          }
+        ];
+        basicAuthFile = "/run/nginx/harmonia.htpasswd";
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:5000";
+          extraConfig = ''
+            proxy_http_version 1.1;
+            proxy_buffering off;
+          '';
+        };
       };
     };
 
