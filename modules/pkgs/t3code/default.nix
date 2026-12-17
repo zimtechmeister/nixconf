@@ -1,10 +1,42 @@
 {
-  perSystem = {pkgs, ...}: let
+  perSystem = {
+    lib,
+    pkgs,
+    ...
+  }: let
+    arch = pkgs.stdenv.hostPlatform.node.arch;
     t3codeUnwrapped = pkgs.t3code.unwrapped.overrideAttrs (old: {
       postPatch =
         (old.postPatch or "")
         + ''
           cp .env.example .env
+        '';
+      postFixup =
+        (old.postFixup or "")
+        + lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+          # Patch bundled Linux native modules (koffi + transcribe-cpp for voice input,
+          # plus sharp/utf-8-validate/xa11y) so Electron's Node runtime can dlopen them.
+          for module in \
+            "$out"/libexec/t3code/node_modules/.pnpm/@koromix+koffi-linux-${arch}@*/node_modules/@koromix/koffi-linux-${arch}/linux_${arch}/koffi.node \
+            "$out"/libexec/t3code/node_modules/.pnpm/@img+sharp-linux-${arch}@*/node_modules/@img/sharp-linux-${arch}/lib/*.node \
+            "$out"/libexec/t3code/node_modules/.pnpm/@img+sharp-libvips-linux-${arch}@*/node_modules/@img/sharp-libvips-linux-${arch}/lib/libvips-cpp.so.* \
+            "$out"/libexec/t3code/node_modules/.pnpm/utf-8-validate@*/node_modules/utf-8-validate/prebuilds/linux-${arch}/utf-8-validate.node; do
+            if [ -f "$module" ]; then
+              patchelf --add-rpath ${lib.makeLibraryPath [pkgs.stdenv.cc.cc.lib]} "$module"
+            fi
+          done
+
+          for libfile in "$out"/libexec/t3code/node_modules/.pnpm/@transcribe-cpp+linux-${arch}-*@*/node_modules/@transcribe-cpp/linux-${arch}-*/*.so; do
+            if [ -f "$libfile" ]; then
+              patchelf --add-rpath ${lib.makeLibraryPath [pkgs.stdenv.cc.cc.lib pkgs.vulkan-loader]} "$libfile"
+            fi
+          done
+
+          for module in "$out"/libexec/t3code/node_modules/.pnpm/@crowecawcaw+xa11y-linux-${arch}-gnu@*/node_modules/@crowecawcaw/xa11y-linux-${arch}-gnu/*.node; do
+            if [ -f "$module" ]; then
+              patchelf --add-rpath ${lib.makeLibraryPath [pkgs.libxkbcommon]} "$module"
+            fi
+          done
         '';
     });
   in {
