@@ -7,8 +7,7 @@
       self.nixosModules.immich
       # self.nixosModules.minecraft-server
 
-      # Private (via Tailscale)
-      self.nixosModules.tailscale
+      # Private (via Tailscale, enabled via base)
       self.nixosModules.homelab-proxy
       self.nixosModules.harmonia
       self.nixosModules.smb

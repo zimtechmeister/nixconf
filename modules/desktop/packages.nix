@@ -23,6 +23,7 @@
 
       nautilus
       kdePackages.dolphin
+      kdePackages.kio-extras
       adwaita-icon-theme
       adwaita-icon-theme-legacy
       go-mtpfs

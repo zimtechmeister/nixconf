@@ -16,6 +16,7 @@
       self.nixosModules.mime
       self.nixosModules.desktop-packages
       self.nixosModules.printing
+      self.nixosModules.smb-client
       inputs.noctalia.nixosModules.default
     ];
 

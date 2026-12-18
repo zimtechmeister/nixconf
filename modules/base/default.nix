@@ -8,6 +8,7 @@
       self.nixosModules.secrets
       self.nixosModules.shell
       self.nixosModules.ssh
+      self.nixosModules.tailscale
       self.nixosModules.users
       self.nixosModules.zoxide
       self.nixosModules.zram
@@ -24,7 +25,6 @@
       self.nixosModules.nix-workstation
       self.nixosModules.workstation-packages
       self.nixosModules.stylix
-      self.nixosModules.tailscale
     ];
   };
 }

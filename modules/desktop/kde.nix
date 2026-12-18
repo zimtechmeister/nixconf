@@ -5,6 +5,7 @@
       self.nixosModules.fonts
       self.nixosModules.localsend
       self.nixosModules.printing
+      self.nixosModules.smb-client
     ];
 
     # Display manager & KDE Plasma 6 (Wayland via SDDM + KWin)
