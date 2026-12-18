@@ -27,19 +27,24 @@
       smartd = true;
       diskUsageThreshold = 85;
       watchedServices = [
+        "tailscaled"
         "beszel-hub"
         "beszel-agent"
+        "gokapi"
         "harmonia"
         "harmonia-flake-update"
         "newt"
         "immich-server"
         "immich-machine-learning"
         "nginx"
-        "phpfpm-nextcloud"
-        "nextcloud-cron"
+        "paperless-web"
+        "paperless-consumer"
+        "paperless-scheduler"
+        "paperless-task-queue"
         "postgresql"
         "redis-immich"
-        "redis-nextcloud"
+        "redis-paperless"
+        "samba-smbd"
         "smartd"
       ];
     };

@@ -40,6 +40,8 @@
           disable_signup_without_invite = true;
           disable_user_create_org = true;
           enable_acme_cert_sync = false; # stop log spam maybe will be fixed in the future and can be turned on (default) again
+          # Uncomment when enabling Minecraft TCP tunneling:
+          # allow_raw_resources = true;
         };
         rate_limits = {
           global = {
@@ -53,6 +55,10 @@
         };
       };
     };
+
+    # Uncomment when enabling Minecraft TCP tunneling (also uncomment allow_raw_resources above
+    # and entryPoints."tcp-25565" below):
+    # networking.firewall.allowedTCPPorts = [25565];
 
     services.traefik = {
       environmentFiles = [
@@ -83,19 +89,23 @@
           };
         };
 
-        entryPoints.websecure.http = {
-          middlewares = [
-            "security-headers@file"
-            "global-ratelimit@file"
-          ];
-          tls.options = "default";
+        entryPoints = {
+          websecure.http = {
+            middlewares = [
+              "security-headers@file"
+              "global-ratelimit@file"
+            ];
+            tls.options = "default";
+          };
+          # Uncomment when enabling Minecraft TCP tunneling:
+          # tcp-25565.address = ":25565/tcp";
         };
       };
 
       dynamicConfigOptions = {
         http = {
           middlewares = {
-            # Safe global headers (avoid blanket frameDeny/CSP so Nextcloud & Pangolin UI don't break)
+            # Safe global headers (avoid blanket frameDeny/CSP so Immich, Gokapi & Pangolin UI don't break)
             security-headers.headers = {
               contentTypeNosniff = true;
               referrerPolicy = "strict-origin-when-cross-origin";
@@ -103,7 +113,7 @@
               stsIncludeSubdomains = true;
             };
 
-            # Generous entrypoint limit so Harmonia parallel fetches & Nextcloud sync don't hit 429
+            # Generous entrypoint limit so Immich photo sync & Gokapi chunked uploads don't hit 429
             global-ratelimit.rateLimit = {
               average = 100;
               burst = 250;

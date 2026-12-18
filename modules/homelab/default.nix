@@ -1,14 +1,19 @@
 {self, ...}: {
   flake.nixosModules.homelab = {
     imports = [
-      self.nixosModules.beszel
-      self.nixosModules.harmonia
-      self.nixosModules.immich
+      # Public (via Pangolin / Newt)
       self.nixosModules.newt
-      self.nixosModules.nextcloud
-
+      self.nixosModules.gokapi
+      self.nixosModules.immich
       # self.nixosModules.minecraft-server
-      # self.nixosModules.paperless
+
+      # Private (via Tailscale)
+      self.nixosModules.tailscale
+      self.nixosModules.homelab-proxy
+      self.nixosModules.harmonia
+      self.nixosModules.smb
+      self.nixosModules.beszel
+      self.nixosModules.paperless
     ];
   };
 }

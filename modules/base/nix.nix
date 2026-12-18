@@ -8,7 +8,7 @@
     lib,
     ...
   }: let
-    useHarmoniaClient = !config.services.harmonia.cache.enable;
+    useHarmoniaClient = config.services.tailscale.enable && !config.services.harmonia.cache.enable;
   in
     lib.mkMerge [
       {
@@ -25,22 +25,6 @@
           extra-substituters = [
             "https://harmonia.zechmeister.top"
           ];
-          netrc-file = config.sops.templates."harmonia-netrc".path;
-        };
-
-        sops.secrets."harmonia-password" = {
-          sopsFile = ../../secrets/harmonia.yaml;
-        };
-
-        sops.templates."harmonia-netrc" = {
-          owner = "root";
-          group = "wheel";
-          mode = "0440";
-          content = ''
-            machine harmonia.zechmeister.top
-            login nix
-            password ${config.sops.placeholder."harmonia-password"}
-          '';
         };
       })
     ];

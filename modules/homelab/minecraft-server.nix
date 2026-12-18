@@ -2,10 +2,11 @@
   flake.nixosModules.minecraft-server = {pkgs, ...}: {
     imports = [inputs.nix-minecraft.nixosModules.minecraft-servers];
     nixpkgs.overlays = [inputs.nix-minecraft.overlay];
+    # Tunneled publicly through Pangolin/Newt (TCP 25565) when enabled; no direct LAN/router port exposure needed.
     services.minecraft-servers = {
       enable = true;
       eula = true;
-      openFirewall = true;
+      openFirewall = false;
       servers = {
         vanilla-test = {
           enable = true;

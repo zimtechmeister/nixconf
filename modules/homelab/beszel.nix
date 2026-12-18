@@ -60,5 +60,17 @@
         "beszel-key:${pubKey}"
       ];
     };
+
+    services.nginx.virtualHosts."beszel.zechmeister.top" = {
+      useACMEHost = "zechmeister.top";
+      forceSSL = true;
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:${toString hubCfg.port}";
+        proxyWebsockets = true;
+        extraConfig = ''
+          proxy_buffering off;
+        '';
+      };
+    };
   };
 }

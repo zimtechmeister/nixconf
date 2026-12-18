@@ -1,7 +1,6 @@
 {self, ...}: {
   flake.nixosModules.harmonia = {
     config,
-    lib,
     pkgs,
     ...
   }: let
@@ -18,7 +17,6 @@
     tr = "${pkgs.coreutils}/bin/tr";
     deployKey = config.sops.secrets."github-deploy-key".path;
     hcUrlPath = config.sops.secrets."healthchecks-update-url".path;
-    harmoniaPasswordPath = config.sops.secrets."harmonia-password".path;
     notifyBin = config.nixconf.monitoring.notifyBin;
   in {
     sops.secrets."github-deploy-key" = {
@@ -31,16 +29,8 @@
       mode = "0400";
     };
 
-    sops.secrets."harmonia-password" = {
-      sopsFile = ../../secrets/harmonia.yaml;
-      owner = config.services.nginx.user;
-      mode = "0400";
-      restartUnits = ["nginx.service"];
-    };
-
-    # Serve optiplex3000's Nix store as a binary cache (socket-activated, auto-signed),
-    # fronted by nginx HTTP Basic Auth on 127.0.0.1:5001 and exposed via Pangolin/newt
-    # at https://harmonia.zechmeister.top.
+    # Serve optiplex3000's Nix store as a private binary cache (socket-activated, auto-signed),
+    # exposed over Tailscale at https://harmonia.zechmeister.top without extra HTTP auth.
     services.harmonia.cache = {
       enable = true;
       signKeyPaths = [config.sops.secrets."nix-signing-key".path];
@@ -50,34 +40,14 @@
       };
     };
 
-    # Generate bcrypt htpasswd atomically at runtime with 0400 permissions from sops secret
-    # so no credentials ever enter /nix/store and restarts never fail overwriting a 0400 file.
-    systemd.services.nginx.preStart = lib.mkBefore ''
-      (
-        umask 0377
-        ${tr} -d '\r\n' < ${harmoniaPasswordPath} | \
-          ${pkgs.apacheHttpd}/bin/htpasswd -niB nix > /run/nginx/harmonia.htpasswd.tmp
-        ${pkgs.coreutils}/bin/mv -f /run/nginx/harmonia.htpasswd.tmp /run/nginx/harmonia.htpasswd
-      )
-    '';
-
-    services.nginx = {
-      enable = true;
-      virtualHosts."harmonia.zechmeister.top" = {
-        listen = [
-          {
-            addr = "127.0.0.1";
-            port = 5001;
-          }
-        ];
-        basicAuthFile = "/run/nginx/harmonia.htpasswd";
-        locations."/" = {
-          proxyPass = "http://127.0.0.1:5000";
-          extraConfig = ''
-            proxy_http_version 1.1;
-            proxy_buffering off;
-          '';
-        };
+    services.nginx.virtualHosts."harmonia.zechmeister.top" = {
+      useACMEHost = "zechmeister.top";
+      forceSSL = true;
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:5000";
+        extraConfig = ''
+          proxy_buffering off;
+        '';
       };
     };
 

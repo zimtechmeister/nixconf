@@ -25,6 +25,7 @@
       self.nixosModules.users
       self.nixosModules.zram
       self.nixosModules.monitoring
+      self.nixosModules.tailscale
       self.nixosModules.pangolin
       self.nixosModules.crowdsec
       self.nixosModules.vps-auto-upgrade
@@ -34,6 +35,7 @@
       diskUsageThreshold = 85;
       watchedServices = [
         "nixos-upgrade"
+        "tailscaled"
         "pangolin"
         "gerbil"
         "traefik"

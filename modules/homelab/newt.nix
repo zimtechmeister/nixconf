@@ -22,11 +22,11 @@
       # must still be deleted manually in the Pangolin dashboard.
       blueprint = {
         public-resources =
-          lib.optionalAttrs config.services.nextcloud.enable {
-            nextcloud = {
-              name = "nextcloud";
+          lib.optionalAttrs config.services.gokapi.enable {
+            gokapi = {
+              name = "gokapi";
               mode = "http";
-              full-domain = config.services.nextcloud.hostName;
+              full-domain = "gokapi.zechmeister.top";
               ssl = true;
               enabled = true;
               auth.sso-enabled = false;
@@ -34,37 +34,18 @@
                 {
                   method = "http";
                   hostname = "127.0.0.1";
-                  port = 80;
+                  port = config.services.gokapi.environment.GOKAPI_PORT;
                   enabled = true;
                   priority = 100;
                 }
               ];
             };
           }
-          // lib.optionalAttrs config.services.beszel.hub.enable {
-            beszel = {
-              name = "beszel";
+          // lib.optionalAttrs config.services.immich.enable {
+            immich = {
+              name = "immich";
               mode = "http";
-              full-domain = "beszel.zechmeister.top";
-              ssl = true;
-              enabled = true;
-              auth.sso-enabled = true;
-              targets = [
-                {
-                  method = "http";
-                  hostname = "127.0.0.1";
-                  port = config.services.beszel.hub.port;
-                  enabled = true;
-                  priority = 100;
-                }
-              ];
-            };
-          }
-          // lib.optionalAttrs config.services.harmonia.cache.enable {
-            harmonia = {
-              name = "harmonia";
-              mode = "http";
-              full-domain = "harmonia.zechmeister.top";
+              full-domain = "immich.zechmeister.top";
               ssl = true;
               enabled = true;
               auth.sso-enabled = false;
@@ -72,34 +53,29 @@
                 {
                   method = "http";
                   hostname = "127.0.0.1";
-                  port = 5001;
+                  port = config.services.immich.port;
                   enabled = true;
                   priority = 100;
                 }
               ];
             };
           }
-          # Uncomment once Immich is initialized and ready to expose:
-          # // lib.optionalAttrs config.services.immich.enable {
-          #   immich = {
-          #     name = "immich";
-          #     mode = "http";
-          #     full-domain = "immich.zechmeister.top";
-          #     ssl = true;
-          #     enabled = true;
-          #     auth.sso-enabled = false;
-          #     targets = [
-          #       {
-          #         method = "http";
-          #         hostname = "127.0.0.1";
-          #         port = config.services.immich.port;
-          #         enabled = true;
-          #         priority = 100;
-          #       }
-          #     ];
-          #   };
-          # }
-          ;
+          // lib.optionalAttrs (config.services.minecraft-servers.enable or false) {
+            minecraft = {
+              name = "minecraft";
+              mode = "tcp";
+              proxy-port = 25565;
+              enabled = true;
+              targets = [
+                {
+                  hostname = "127.0.0.1";
+                  port = 25565;
+                  enabled = true;
+                  priority = 100;
+                }
+              ];
+            };
+          };
       };
     };
   };

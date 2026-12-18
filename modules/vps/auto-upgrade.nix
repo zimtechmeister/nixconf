@@ -15,7 +15,6 @@
     readlink = "${pkgs.coreutils}/bin/readlink";
     tr = "${pkgs.coreutils}/bin/tr";
     hcUrlPath = config.sops.secrets."healthchecks-update-url".path;
-    netrcFile = config.sops.templates."harmonia-netrc".path;
     notifyBin = config.nixconf.monitoring.notifyBin;
   in {
     sops.secrets."healthchecks-update-url" = {
@@ -32,98 +31,103 @@
       allowReboot = false;
     };
 
-    # Only upgrade if optiplex3000's Harmonia cache has already built the exact
-    # target closure, and forbid local builds so the 2 GiB VPS never OOMs.
+    # Only upgrade if optiplex3000's private Harmonia cache (over Tailscale) has
+    # already built the exact target closure, and forbid local builds so the 2 GiB
+    # VPS never OOMs.
     # Note: systemd.services.nixos-upgrade.script is replaced via mkForce, so
     # system.autoUpgrade is used strictly for its timer/unit scaffolding.
-    systemd.services.nixos-upgrade.script = lib.mkForce ''
-      set -euo pipefail
+    systemd.services.nixos-upgrade = {
+      after = ["tailscaled.service"];
+      wants = ["tailscaled.service"];
+      script = lib.mkForce ''
+        set -euo pipefail
 
-      hc_url=""
-      if [ -r "${hcUrlPath}" ]; then
-        hc_url="$(${tr} -d '\r\n' < "${hcUrlPath}")"
-        hc_url="''${hc_url%/}"
-      fi
-
-      hc_ping() {
-        local suffix="''${1:-}"
-        local body="''${2:-}"
-        [ -n "$hc_url" ] || return 0
-        local target="''${hc_url}''${suffix}"
-        if [ -n "$body" ]; then
-          printf '%s' "$body" | ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 \
-            -K <(printf 'url = "%s"\n' "''${target//\"/\\\"}") \
-            --data-binary @- >/dev/null || true
-        else
-          ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 \
-            -K <(printf 'url = "%s"\n' "''${target//\"/\\\"}") >/dev/null || true
+        hc_url=""
+        if [ -r "${hcUrlPath}" ]; then
+          hc_url="$(${tr} -d '\r\n' < "${hcUrlPath}")"
+          hc_url="''${hc_url%/}"
         fi
-      }
 
-      gc_root="/run/nixos-upgrade-result"
+        hc_ping() {
+          local suffix="''${1:-}"
+          local body="''${2:-}"
+          [ -n "$hc_url" ] || return 0
+          local target="''${hc_url}''${suffix}"
+          if [ -n "$body" ]; then
+            printf '%s' "$body" | ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 \
+              -K <(printf 'url = "%s"\n' "''${target//\"/\\\"}") \
+              --data-binary @- >/dev/null || true
+          else
+            ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 \
+              -K <(printf 'url = "%s"\n' "''${target//\"/\\\"}") >/dev/null || true
+          fi
+        }
 
-      on_exit() {
-        local rc=$?
-        ${pkgs.coreutils}/bin/rm -f "$gc_root"
-        if [ "$rc" -ne 0 ]; then
-          local tail_logs
-          tail_logs="$(${journalctl} -u nixos-upgrade.service -n 30 --no-pager --output=short-iso 2>&1 || true)"
-          hc_ping "/fail" "$tail_logs"
-        fi
-      }
-      trap on_exit EXIT
+        gc_root="/run/nixos-upgrade-result"
 
-      hc_ping "/start"
+        on_exit() {
+          local rc=$?
+          ${pkgs.coreutils}/bin/rm -f "$gc_root"
+          if [ "$rc" -ne 0 ]; then
+            local tail_logs
+            tail_logs="$(${journalctl} -u nixos-upgrade.service -n 30 --no-pager --output=short-iso 2>&1 || true)"
+            hc_ping "/fail" "$tail_logs"
+          fi
+        }
+        trap on_exit EXIT
 
-      outPath="$(${nix} eval --refresh --raw "${flake}#nixosConfigurations.${config.networking.hostName}.config.system.build.toplevel.outPath")"
-      current="$(${readlink} -f /run/current-system)"
+        hc_ping "/start"
 
-      if [ "$outPath" = "$current" ]; then
-        echo "System is already up to date ($current)."
-        hc_ping "" "Already up to date ($current)"
-        exit 0
-      fi
+        outPath="$(${nix} eval --refresh --raw "${flake}#nixosConfigurations.${config.networking.hostName}.config.system.build.toplevel.outPath")"
+        current="$(${readlink} -f /run/current-system)"
 
-      storeHash="''${outPath#/nix/store/}"
-      storeHash="''${storeHash%%-*}"
-
-      http_code="$(${curl} -sS -I -o /dev/null -w '%{http_code}' --netrc-file "${netrcFile}" --connect-timeout 5 --max-time 15 "${cache}/''${storeHash}.narinfo")"
-      case "$http_code" in
-        200)
-          ;;
-        404)
-          echo "Target $outPath is not cached on ${cache} yet (HTTP 404); skipping upgrade."
-          msg="Target $outPath was not cached on ${cache} yet; skipping upgrade."
-          hc_ping "" "$msg"
-          printf '%s\n' "$msg" | ${notifyBin} \
-            --priority default \
-            --tags warning \
-            "[${config.networking.hostName}] Upgrade skipped (not cached)" || true
+        if [ "$outPath" = "$current" ]; then
+          echo "System is already up to date ($current)."
+          hc_ping "" "Already up to date ($current)"
           exit 0
-          ;;
-        *)
-          echo "Error querying ${cache}/''${storeHash}.narinfo: unexpected HTTP $http_code" >&2
-          exit 1
-          ;;
-      esac
+        fi
 
-      echo "Found cached target $outPath on ${cache}; fetching from binary caches..."
-      ${nix-store} --add-root "$gc_root" --indirect --realise "$outPath" --option max-jobs 0 --option fallback false
+        storeHash="''${outPath#/nix/store/}"
+        storeHash="''${storeHash%%-*}"
 
-      echo "Activating $outPath..."
-      ${nixos-rebuild} switch --store-path "$outPath"
+        http_code="$(${curl} -sS -I -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 15 "${cache}/''${storeHash}.narinfo")"
+        case "$http_code" in
+          200)
+            ;;
+          404)
+            echo "Target $outPath is not cached on ${cache} yet (HTTP 404); skipping upgrade."
+            msg="Target $outPath was not cached on ${cache} yet; skipping upgrade."
+            hc_ping "" "$msg"
+            printf '%s\n' "$msg" | ${notifyBin} \
+              --priority default \
+              --tags warning \
+              "[${config.networking.hostName}] Upgrade skipped (not cached)" || true
+            exit 0
+            ;;
+          *)
+            echo "Error querying ${cache}/''${storeHash}.narinfo: unexpected HTTP $http_code" >&2
+            exit 1
+            ;;
+        esac
 
-      reboot_note=""
-      if [ "$(${readlink} -f /run/booted-system/kernel)" != "$(${readlink} -f /run/current-system/kernel)" ]; then
-        reboot_note="Reboot required (kernel updated)"
-      fi
+        echo "Found cached target $outPath on ${cache}; fetching from binary caches..."
+        ${nix-store} --add-root "$gc_root" --indirect --realise "$outPath" --option max-jobs 0 --option fallback false
 
-      summary="$(printf 'From: %s\nTo:   %s\n%s\n' "$current" "$outPath" "$reboot_note")"
-      hc_ping "" "$summary"
-      printf '%s' "$summary" | ${notifyBin} \
-        --priority low \
-        --tags white_check_mark \
-        "[${config.networking.hostName}] System upgraded" || true
-    '';
+        echo "Activating $outPath..."
+        ${nixos-rebuild} switch --store-path "$outPath"
+
+        reboot_note=""
+        if [ "$(${readlink} -f /run/booted-system/kernel)" != "$(${readlink} -f /run/current-system/kernel)" ]; then
+          reboot_note="Reboot required (kernel updated)"
+        fi
+
+        summary="$(printf 'From: %s\nTo:   %s\n%s\n' "$current" "$outPath" "$reboot_note")"
+        hc_ping "" "$summary"
+        printf '%s' "$summary" | ${notifyBin} \
+          --priority low \
+          --tags white_check_mark \
+          "[${config.networking.hostName}] System upgraded" || true
+      '';
+    };
   };
 }
