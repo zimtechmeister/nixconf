@@ -83,25 +83,26 @@ in
     nativeBuildInputs = [pkgs.makeWrapper];
 
     postBuild = ''
-      wrapProgram "$out/bin/hyprland" \
-        --add-flags "-c ${configDir}/hyprland.lua" \
-        --set HYPRLAND_CONFIG "${configDir}/hyprland.lua" \
-        --prefix PATH : "$out/bin"
-
-      if [ -e "$out/bin/Hyprland" ]; then
-        rm "$out/bin/Hyprland"
-        ln -s hyprland "$out/bin/Hyprland"
+      upstream="${inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland}"
+      upstream_bin="$upstream/bin/Hyprland"
+      if [ ! -e "$upstream_bin" ]; then
+        upstream_bin="$upstream/bin/hyprland"
       fi
 
-      if [ -f "$out/bin/start-hyprland" ]; then
-        wrapProgram "$out/bin/start-hyprland" \
+      rm -f "$out/bin/Hyprland" "$out/bin/hyprland"
+      makeWrapper "$upstream_bin" "$out/bin/Hyprland" \
+        --set HYPRLAND_CONFIG "${configDir}/hyprland.lua" \
+        --prefix PATH : "$out/bin"
+      ln -s Hyprland "$out/bin/hyprland"
+
+      if [ -e "$upstream/bin/start-hyprland" ]; then
+        rm -f "$out/bin/start-hyprland"
+        makeWrapper "$upstream/bin/start-hyprland" "$out/bin/start-hyprland" \
           --set HYPRLAND_CONFIG "${configDir}/hyprland.lua" \
           --prefix PATH : "$out/bin"
       fi
 
       # Fix hardcoded paths in desktop files, shell completions, and other integration files
-      upstream="${inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland}"
-
       # Recursively replace directory symlinks under $out (except bin/) with real directories
       # so we can write to the files inside them.
       resolve_dir_symlinks() {
