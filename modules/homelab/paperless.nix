@@ -11,9 +11,6 @@
 
     services.paperless = {
       enable = true;
-      dataDir = "/srv/smb/paperless/data";
-      mediaDir = "/srv/smb/paperless/media";
-      consumptionDir = "/srv/smb/paperless/consume";
       passwordFile = config.sops.secrets."paperless-admin-pass".path;
       settings = {
         PAPERLESS_TIME_ZONE = "Europe/Berlin";
@@ -28,7 +25,7 @@
       };
       exporter = {
         enable = true;
-        directory = "/srv/smb/paperless/export";
+        directory = "/var/lib/paperless/export";
         onCalendar = "weekly";
       };
     };
