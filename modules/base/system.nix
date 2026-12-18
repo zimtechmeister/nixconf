@@ -1,5 +1,9 @@
-{ self, ... }: {
-  flake.nixosModules.system = {pkgs, ...}: {
+{self, ...}: {
+  flake.nixosModules.system = {
+    lib,
+    pkgs,
+    ...
+  }: {
     imports = [
       self.nixosModules.secrets
     ];
@@ -31,7 +35,7 @@
 
     # Time and Locale
     time.timeZone = "Europe/Berlin";
-    i18n.defaultLocale = "en_US.UTF-8";
+    i18n.defaultLocale = lib.mkDefault "en_US.UTF-8";
     i18n.extraLocaleSettings = {
       LC_ADDRESS = "de_DE.UTF-8";
       LC_IDENTIFICATION = "de_DE.UTF-8";

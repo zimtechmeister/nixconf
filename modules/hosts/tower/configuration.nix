@@ -15,7 +15,7 @@
       self.diskoConfigurations.tower
 
       self.nixosModules.workstation
-      self.nixosModules.default-desktop
+      self.nixosModules.hyprland
       self.nixosModules.eac
 
       self.nixosModules.gaming

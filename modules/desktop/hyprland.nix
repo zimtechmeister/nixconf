@@ -9,6 +9,13 @@
     ...
   }: {
     imports = [
+      self.nixosModules.audio
+      self.nixosModules.fonts
+      self.nixosModules.keyring
+      self.nixosModules.localsend
+      self.nixosModules.mime
+      self.nixosModules.desktop-packages
+      self.nixosModules.printing
       inputs.noctalia.nixosModules.default
     ];
 

@@ -15,7 +15,7 @@
       self.diskoConfigurations.t480
 
       self.nixosModules.workstation
-      self.nixosModules.default-desktop
+      self.nixosModules.hyprland
 
       self.nixosModules.bluetooth
       self.nixosModules.kanata

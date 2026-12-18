@@ -38,20 +38,6 @@
       imagemagick
     ];
 
-    # Sound (PipeWire)
-    services.pipewire = {
-      enable = true;
-      alsa.enable = true;
-      alsa.support32Bit = true;
-      pulse.enable = true;
-      wireplumber.enable = true;
-    };
-
     services.gvfs.enable = true;
-
-    security.rtkit.enable = true;
-
-    # Printing / CUPS
-    services.printing.enable = true;
   };
 }
