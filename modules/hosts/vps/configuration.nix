@@ -10,7 +10,6 @@
   };
 
   flake.nixosModules.hostVps = {
-    lib,
     modulesPath,
     pkgs,
     ...
@@ -88,6 +87,7 @@
     networking = {
       hostName = "vps";
       nftables.enable = true;
+      firewall.checkReversePath = "loose";
       useNetworkd = true;
       useDHCP = false;
       nameservers = [
@@ -123,22 +123,20 @@
       };
     };
 
-    # No NetworkManager on the VPS
-    users.users.tim.extraGroups = lib.mkForce ["wheel"];
+    # Keep Nix & journald lean for 2 GiB RAM / 60 GiB HDD while always keeping 1 rollback generation.
+    # Schedule optimise well before the 04:00 vps-auto-upgrade window to avoid OOM/IO contention.
+    programs.nh.clean = {
+      enable = true;
+      dates = "01:00";
+      extraArgs = "--keep 2 --keep-since 3d";
+    };
+    systemd.timers.nh-clean.timerConfig.RandomizedDelaySec = "30min";
 
-    # Keep Nix & journald lean for 2 GiB RAM / 60 GiB HDD
     nix = {
-      gc = {
-        automatic = true;
-        dates = "01:00";
-        randomizedDelaySec = "45min";
-        persistent = true;
-        options = "--delete-older-than 3d";
-      };
       optimise = {
         automatic = true;
-        dates = ["03:45"];
-        randomizedDelaySec = "45min";
+        dates = ["02:00"];
+        randomizedDelaySec = "30min";
         persistent = true;
       };
       settings = {

@@ -50,11 +50,15 @@
       };
     };
 
-    # Generate bcrypt htpasswd at runtime from sops secret so no credentials ever enter /nix/store.
+    # Generate bcrypt htpasswd atomically at runtime with 0400 permissions from sops secret
+    # so no credentials ever enter /nix/store and restarts never fail overwriting a 0400 file.
     systemd.services.nginx.preStart = lib.mkBefore ''
-      ${tr} -d '\r\n' < ${harmoniaPasswordPath} | \
-        ${pkgs.apacheHttpd}/bin/htpasswd -niB nix > /run/nginx/harmonia.htpasswd
-      ${pkgs.coreutils}/bin/chmod 0400 /run/nginx/harmonia.htpasswd
+      (
+        umask 0377
+        ${tr} -d '\r\n' < ${harmoniaPasswordPath} | \
+          ${pkgs.apacheHttpd}/bin/htpasswd -niB nix > /run/nginx/harmonia.htpasswd.tmp
+        ${pkgs.coreutils}/bin/mv -f /run/nginx/harmonia.htpasswd.tmp /run/nginx/harmonia.htpasswd
+      )
     '';
 
     services.nginx = {
@@ -83,8 +87,8 @@
       self.nixosConfigurations.vps.config.system.build.toplevel
     ];
 
-    # Daily flake updater: updates flake.lock, builds optiplex3000 + vps first,
-    # and only commits & pushes "nix flake.lock update" if the build succeeds.
+    # Daily flake updater: updates flake.lock, builds and switches optiplex3000 (+ vps closure)
+    # first, and only commits & pushes "nix flake.lock update" if build and switch succeed.
     systemd.services.harmonia-flake-update = {
       description = "Update nixconf flake.lock, build optiplex3000 + vps, and push on success";
       after = ["network-online.target"];
@@ -119,16 +123,21 @@
         hc_url=""
         if [ -r "${hcUrlPath}" ]; then
           hc_url="$(${tr} -d '\r\n' < "${hcUrlPath}")"
+          hc_url="''${hc_url%/}"
         fi
 
         hc_ping() {
           local suffix="''${1:-}"
           local body="''${2:-}"
           [ -n "$hc_url" ] || return 0
+          local target="''${hc_url}''${suffix}"
           if [ -n "$body" ]; then
-            printf '%s' "$body" | ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 --data-binary @- "''${hc_url}''${suffix}" >/dev/null || true
+            printf '%s' "$body" | ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 \
+              -K <(printf 'url = "%s"\n' "''${target//\"/\\\"}") \
+              --data-binary @- >/dev/null || true
           else
-            ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 "''${hc_url}''${suffix}" >/dev/null || true
+            ${curl} -fsS --connect-timeout 5 --max-time 15 --retry 3 \
+              -K <(printf 'url = "%s"\n' "''${target//\"/\\\"}") >/dev/null || true
           fi
         }
 
@@ -144,7 +153,9 @@
 
         hc_ping "/start"
 
+        host="${config.networking.hostName}"
         repo="/var/lib/harmonia-updater/nixconf"
+        result_link="/var/lib/harmonia-updater/result"
         branch="master"
         remote="git@github.com:zimtechmeister/nixconf.git"
 
@@ -166,35 +177,35 @@
           lockChanged=1
         fi
 
-        outPath="$(${nix} eval --raw "''${repo}#nixosConfigurations.optiplex3000.config.system.build.toplevel.outPath")"
+        outPath="$(${nix} eval --raw "''${repo}#nixosConfigurations.''${host}.config.system.build.toplevel.outPath")"
         current="$(${readlink} -f /run/current-system)"
 
         if [ "$lockChanged" = 0 ] && [ "$outPath" = "$current" ]; then
-          echo "No flake.lock changes and optiplex3000 is already up to date ($current)."
+          echo "No flake.lock changes and $host is already up to date ($current)."
           hc_ping "" "Already up to date ($current)"
           exit 0
         fi
 
-        echo "Building optiplex3000 (and vps closure)..."
-        built="$(${nix} build --no-link --print-out-paths "''${repo}#nixosConfigurations.optiplex3000.config.system.build.toplevel")"
+        echo "Building $host (and vps closure)..."
+        built="$(${nix} build --out-link "$result_link" --print-out-paths "''${repo}#nixosConfigurations.''${host}.config.system.build.toplevel")"
+
+        switched="no"
+        if [ "$built" != "$current" ]; then
+          echo "Switching $host to $built..."
+          ${nixos-rebuild} switch --store-path "$built"
+          switched="yes"
+        fi
 
         pushed="no"
         if [ "$lockChanged" = 1 ]; then
-          echo "Build succeeded; committing and pushing flake.lock..."
+          echo "Build and switch succeeded; committing and pushing flake.lock..."
           ${git} -C "$repo" add flake.lock
           ${git} -C "$repo" \
-            -c user.name="optiplex3000" \
+            -c user.name="$host" \
             -c user.email="tim.zechmeister03@gmail.com" \
             commit -m "nix flake.lock update"
           ${git} -C "$repo" push origin "HEAD:''${branch}"
           pushed="yes"
-        fi
-
-        switched="no"
-        if [ "$built" != "$current" ]; then
-          echo "Switching optiplex3000 to $built..."
-          ${nixos-rebuild} switch --store-path "$built"
-          switched="yes"
         fi
 
         summary="$(printf 'Built: %s\nSwitched: %s\nflake.lock pushed: %s\n' "$built" "$switched" "$pushed")"
@@ -202,7 +213,7 @@
         printf '%s' "$summary" | ${notifyBin} \
           --priority low \
           --tags white_check_mark \
-          "[optiplex3000] Flake updated" || true
+          "[$host] Flake updated" || true
       '';
     };
 

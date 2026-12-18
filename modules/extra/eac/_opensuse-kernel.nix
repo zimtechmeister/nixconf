@@ -6,9 +6,9 @@
   rpm,
   cpio,
   sbsigntool,
-  openssl,
   zstd,
   xz,
+  gzip,
   kmod,
   sources,
   opensuseCA,
@@ -66,7 +66,7 @@ in
       inherit version;
 
       srcs = map (src: fetchurl {inherit (src) urls hash;}) ([sources.kernel.rpm] ++ map (n: sources.kmps.${n}) kmps);
-      nativeBuildInputs = [rpm cpio sbsigntool openssl zstd xz kmod];
+      nativeBuildInputs = [rpm cpio sbsigntool zstd xz gzip kmod];
 
       dontUnpack = true;
       dontConfigure = true;
@@ -117,6 +117,7 @@ in
           case "$ko" in
             *.zst) tailbytes=$(zstd -dc "$ko" | tail -c 28) ;;
             *.xz) tailbytes=$(xz -dc "$ko" | tail -c 28) ;;
+            *.gz) tailbytes=$(gzip -dc "$ko" | tail -c 28) ;;
             *) tailbytes=$(tail -c 28 "$ko") ;;
           esac
           if [ "$tailbytes" != "~Module signature appended~" ]; then

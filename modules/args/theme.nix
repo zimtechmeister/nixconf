@@ -1,4 +1,8 @@
-{inputs, ...}: let
+{
+  inputs,
+  lib,
+  ...
+}: let
   # more themes can be found at https://github.com/tinted-theming/schemes
   colors = {
     base00 = "#282828";
@@ -46,12 +50,7 @@
     };
   };
 
-  stripHash = str:
-    if builtins.substring 0 1 str == "#"
-    then builtins.substring 1 (builtins.stringLength str - 1) str
-    else str;
-
-  colorsNoHash = builtins.mapAttrs (_: v: stripHash v) colors;
+  colorsNoHash = builtins.mapAttrs (_: lib.removePrefix "#") colors;
 in {
   flake = {
     theme = {
@@ -63,7 +62,7 @@ in {
     };
   };
 
-  perSystem = {system, ...}: {
+  perSystem = {...}: {
     _module.args.theme = inputs.self.themeNoHash;
   };
 }

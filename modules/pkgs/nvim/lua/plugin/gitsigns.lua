@@ -10,8 +10,9 @@ require('gitsigns').setup({
     },
     on_attach = function(bufnr)
         local gitsigns = require('gitsigns')
-        vim.keymap.set('n', '<leader>gh', gitsigns.preview_hunk_inline, { desc = "Git Signs (Preview Hunk)" })
+        vim.keymap.set('n', '<leader>gh', gitsigns.preview_hunk_inline,
+            { desc = "Git Signs (Preview Hunk)", buffer = bufnr })
         vim.keymap.set('n', '<leader>gb', gitsigns.toggle_current_line_blame,
-            { desc = "Git Signs (Toggle Current Line Blame)" })
+            { desc = "Git Signs (Toggle Current Line Blame)", buffer = bufnr })
     end
 })

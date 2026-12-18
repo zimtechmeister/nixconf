@@ -5,71 +5,40 @@ hl.on("hyprland.start", function()
     hl.exec_cmd(nix.vicinae .. " server") -- TODO: can be started as systemd service but hyprland should then also be started with uwsm
 end)
 
-local focus_left = function()
-    local old_window = hl.get_active_window()
-    hl.dispatch(hl.dsp.layout("focus left"))
-    local new_window = hl.get_active_window()
-    if old_window == new_window then
-        hl.dispatch(hl.dsp.focus({ workspace = "-1", on_current_monitor = true }))
-    end
+local function active_window_address()
+    local win = hl.get_active_window()
+    return win and win.address or nil
 end
-local focus_down = function()
-    local old_window = hl.get_active_window()
-    hl.dispatch(hl.dsp.layout("focus down"))
-    local new_window = hl.get_active_window()
-    if old_window == new_window then
-        hl.dispatch(hl.dsp.focus({ workspace = "+1", on_current_monitor = true }))
-    end
-end
-local focus_up = function()
-    local old_window = hl.get_active_window()
-    hl.dispatch(hl.dsp.layout("focus up"))
-    local new_window = hl.get_active_window()
-    if old_window == new_window then
-        hl.dispatch(hl.dsp.focus({ workspace = "-1", on_current_monitor = true }))
-    end
-end
-local focus_right = function()
-    local old_window = hl.get_active_window()
-    hl.dispatch(hl.dsp.layout("focus right"))
-    local new_window = hl.get_active_window()
-    if old_window == new_window then
-        hl.dispatch(hl.dsp.focus({ workspace = "+1", on_current_monitor = true }))
+
+local function focus_or_workspace(direction, workspace_delta)
+    return function()
+        local old_addr = active_window_address()
+        hl.dispatch(hl.dsp.layout("focus " .. direction))
+        if old_addr == active_window_address() then
+            hl.dispatch(hl.dsp.focus({ workspace = workspace_delta, on_current_monitor = true }))
+        end
     end
 end
 
-local move_left = function()
-    local old_windowPosX = hl.get_active_window().at.x
-    hl.dispatch(hl.dsp.window.move({ direction = "l" }))
-    local new_windowPosX = hl.get_active_window().at.x
-    if old_windowPosX == new_windowPosX then
-        hl.dispatch(hl.dsp.window.move({ workspace = "-1", follow = false }))
+local function move_or_workspace(direction, axis, workspace_delta)
+    return function()
+        local old_win = hl.get_active_window()
+        if not old_win or not old_win.at then
+            return
+        end
+        local old_pos = old_win.at[axis]
+        hl.dispatch(hl.dsp.window.move({ direction = direction }))
+        local new_win = hl.get_active_window()
+        if new_win and new_win.at and old_pos == new_win.at[axis] then
+            hl.dispatch(hl.dsp.window.move({ workspace = workspace_delta, follow = false }))
+        end
     end
 end
-local move_down = function()
-    local old_windowPosY = hl.get_active_window().at.y
-    hl.dispatch(hl.dsp.window.move({ direction = "d" }))
-    local new_windowPosY = hl.get_active_window().at.y
-    if old_windowPosY == new_windowPosY then
-        hl.dispatch(hl.dsp.window.move({ workspace = "+1", follow = false }))
-    end
-end
-local move_up = function()
-    local old_windowPosY = hl.get_active_window().at.y
-    hl.dispatch(hl.dsp.window.move({ direction = "u" }))
-    local new_windowPosY = hl.get_active_window().at.y
-    if old_windowPosY == new_windowPosY then
-        hl.dispatch(hl.dsp.window.move({ workspace = "-1", follow = false }))
-    end
-end
-local move_right = function()
-    local old_windowPosX = hl.get_active_window().at.x
-    hl.dispatch(hl.dsp.window.move({ direction = "r" }))
-    local new_windowPosX = hl.get_active_window().at.x
-    if old_windowPosX == new_windowPosX then
-        hl.dispatch(hl.dsp.window.move({ workspace = "+1", follow = false }))
-    end
-end
+
+local focus_down = focus_or_workspace("down", "+1")
+local focus_up = focus_or_workspace("up", "-1")
+local move_down = move_or_workspace("d", "y", "+1")
+local move_up = move_or_workspace("u", "y", "-1")
 
 -- Send with explicit mods to the focused surface by omitting the window target,
 -- so universal clipboard shortcuts reach both normal windows and focused

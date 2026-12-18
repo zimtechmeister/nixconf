@@ -7,7 +7,7 @@
       '';
     };
     services.fail2ban = {
-      enable = true;
+      enable = lib.mkDefault true;
     };
     services.openssh = {
       enable = true;
@@ -15,6 +15,8 @@
         PermitRootLogin = "no";
         PasswordAuthentication = false;
         KbdInteractiveAuthentication = false;
+        X11Forwarding = false;
+        MaxAuthTries = 3;
         AllowUsers = ["tim"];
       };
     };

@@ -16,7 +16,12 @@ vim.keymap.set("n", "<leader>e", function()
     end,
     { desc = 'Open Mini Files' })
 vim.keymap.set("n", "<leader>E", function()
-        MiniFiles.open(vim.api.nvim_buf_get_name(0), true)
+        local bufname = vim.api.nvim_buf_get_name(0)
+        if bufname ~= "" and vim.uv.fs_stat(bufname) then
+            MiniFiles.open(bufname, true)
+        else
+            MiniFiles.open()
+        end
     end,
     { desc = 'Open Mini Files at current buffer' })
 require('mini.icons').setup()

@@ -14,6 +14,11 @@
         export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"
       fi
     '';
+    programs.fish.shellInit = ''
+      if test -z "$SSH_AUTH_SOCK"; and test -n "$XDG_RUNTIME_DIR"
+        set -gx SSH_AUTH_SOCK "$XDG_RUNTIME_DIR/gcr/ssh"
+      end
+    '';
 
     # Unlock the keyring automatically on login (greetd delegates its PAM stack to login)
     security.pam.services.login.enableGnomeKeyring = true;

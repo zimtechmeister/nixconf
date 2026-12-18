@@ -10,10 +10,13 @@
       runtimeInputs = with pkgs; [
         git
         nix
+        nix-update
       ];
       text = ''
+        repo_root=$(git rev-parse --show-toplevel)
+        cd "$repo_root"
         nix flake update
-        nix run nixpkgs#nix-update -- --flake helium
+        nix-update --flake helium
       '';
     };
   in {
@@ -21,6 +24,7 @@
     apps.update = {
       type = "app";
       program = lib.getExe self'.packages.update;
+      meta.description = "Update flake inputs and pinned packages";
     };
   };
 }

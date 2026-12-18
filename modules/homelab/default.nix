@@ -11,6 +11,4 @@
       # self.nixosModules.paperless
     ];
   };
-
-  flake.nixosModules.default-homelab = self.nixosModules.homelab;
 }

@@ -19,6 +19,9 @@
         # keyFile = "/var/lib/sops-nix/key.txt";
       };
 
+      # Disable automatic lookup of /etc/ssh/ssh_host_rsa_key (we only pre-seed ed25519)
+      gnupg.sshKeyPaths = [];
+
       secrets = {
         "root-password-hash" = {
           neededForUsers = true;

@@ -44,7 +44,7 @@
           # https://github.com/nix-community/disko/issues/1253) where defining
           # multiple subvolumes under an encrypted bcachefs_filesystem causes
           # Disko to attempt unlocking the disk multiple times sequentially.
-          # this is why i 
+          # this is why i
           mountpoint = "/";
           mountOptions = ["noatime"];
           extraFormatArgs = [

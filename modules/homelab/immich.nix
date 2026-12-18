@@ -1,9 +1,5 @@
 {
-  flake.nixosModules.immich = {
-    pkgs,
-    config,
-    ...
-  }: {
+  flake.nixosModules.immich = {pkgs, ...}: {
     # SOPS placeholder:
     # 1. Add secret to secrets.yaml or secrets/hosts/optiplex3000.yaml:
     #    immich-secrets: "DB_PASSWORD=...\n"
@@ -19,7 +15,10 @@
       openFirewall = false;
       # secretsFile = config.sops.secrets."immich-secrets".path;
       settings.server.externalDomain = "https://immich.zechmeister.top";
-      accelerationDevices = null; # null gives access to all devices
+      accelerationDevices = ["/dev/dri/renderD128"];
+      environment = {
+        LIBVA_DRIVER_NAME = "iHD";
+      };
     };
 
     # Accelerated Video Playback
@@ -29,7 +28,6 @@
         intel-media-driver
       ];
     };
-    environment.sessionVariables = {LIBVA_DRIVER_NAME = "iHD";}; # Optionally, set the environment variable
     users.users.immich.extraGroups = ["video" "render"];
   };
 }

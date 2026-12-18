@@ -8,7 +8,7 @@
     lib,
     ...
   }: let
-    useHarmoniaClient = config.networking.hostName != "optiplex3000";
+    useHarmoniaClient = !config.services.harmonia.cache.enable;
   in
     lib.mkMerge [
       {
@@ -55,17 +55,21 @@
       mode = "0400";
     };
 
-    # this is for the nixd lsp to get the pkgs from the flake if im correct?
-    nix.nixPath = ["nixpkgs=${inputs.nixpkgs}"];
+    # Keep at least 2 generations (current + 1 rollback) even if older than 3 days.
+    programs.nh.clean = {
+      enable = true;
+      dates = "01:00";
+      extraArgs = "--keep 2 --keep-since 3d";
+    };
+    systemd.timers.nh-clean.timerConfig.RandomizedDelaySec = "45min";
 
+    # Pin the system nixpkgs registry and NIX_PATH to this flake's locked nixpkgs without
+    # forcing the full unpacked nixpkgs tree into the runtime closure via string interpolation.
     nix = {
-      gc = {
-        automatic = true;
-        dates = "01:00";
-        randomizedDelaySec = "45min";
-        persistent = true;
-        options = "--delete-older-than 3d";
-      };
+      channel.enable = false;
+      registry.nixpkgs.flake = inputs.nixpkgs;
+      nixPath = ["nixpkgs=flake:nixpkgs"];
+
       optimise = {
         automatic = true;
         dates = ["03:45"];
@@ -97,15 +101,8 @@
       nix-index-database.comma.enable = true;
       nh = {
         enable = true;
-        # clean = {
-        #   enable = true;
-        #   extraArgs = "--keep 3 --keep-since 3d";
-        #   dates = "hourly";
-        # };
+        flake = "/home/tim/nixconf";
       };
-    };
-    environment.sessionVariables = {
-      NH_FLAKE = "/home/tim/nixconf";
     };
 
     nix.settings = {

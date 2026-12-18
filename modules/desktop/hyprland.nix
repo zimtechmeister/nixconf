@@ -20,8 +20,6 @@
     ];
 
     environment.systemPackages = with pkgs; [
-      rtkit
-
       hyprpicker
       nwg-displays
 
@@ -55,9 +53,10 @@
     # Enable greetd display manager with tuigreet
     services.greetd = {
       enable = true;
+      useTextGreeter = true;
       settings = {
         default_session = {
-          command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-user-session --asterisks --user-menu --cmd start-hyprland --sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions:${config.services.displayManager.sessionData.desktops}/share/xsessions";
+          command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-user-session --asterisks --user-menu --cmd start-hyprland --sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions --xsessions ${config.services.displayManager.sessionData.desktops}/share/xsessions";
           user = "greeter";
         };
       };
@@ -77,11 +76,11 @@
     };
 
     environment.sessionVariables = {
-      NIXOS_OZONE_WL = 1;
+      NIXOS_OZONE_WL = "1";
 
       GDK_BACKEND = "wayland,x11,*";
       QT_QPA_PLATFORM = "wayland;xcb";
-      SDL_VIDEODRIVER = "wayland";
+      SDL_VIDEODRIVER = "wayland,x11";
       CLUTTER_BACKEND = "wayland";
     };
   };

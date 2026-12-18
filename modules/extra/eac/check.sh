@@ -7,7 +7,11 @@ bad() {
   fail=1
 }
 warn() { printf '  \033[33mWARN\033[0m %s\n' "$*"; }
-efivar() { tail -c +5 "/sys/firmware/efi/efivars/$1" 2>/dev/null | tr -d '\0'; }
+efivar() {
+  local f="/sys/firmware/efi/efivars/$1"
+  [ -r "$f" ] || return 0
+  tail -c +5 "$f" 2>/dev/null | tr -d '\0' || true
+}
 LOADER_GUID=4a67b082-0a4c-41cf-b6c7-440b29bb8c4f
 
 echo "EAC Linux v2 readiness"
@@ -44,7 +48,13 @@ if [ -e /sys/class/tpm/tpm0 ]; then
 else bad "no TPM (enable fTPM / PSP in firmware)"; fi
 
 # securityfs files always report size 0 (and this one is root-only), so test existence.
-if [ -e /sys/kernel/security/tpm0/binary_bios_measurements ]; then ok "measured boot event log present"; else bad "no TPM event log"; fi
+if [ -e /sys/kernel/security/tpm0/binary_bios_measurements ]; then
+  ok "measured boot event log present"
+elif [ "$(id -u)" -ne 0 ] && [ ! -r /sys/kernel/security/tpm0 ]; then
+  warn "cannot inspect /sys/kernel/security/tpm0 (re-run with sudo)"
+else
+  bad "no TPM event log"
+fi
 
 if grep -q '\[integrity\]' /sys/kernel/security/lockdown 2>/dev/null; then ok "lockdown: integrity"; else bad "lockdown: $(cat /sys/kernel/security/lockdown 2>/dev/null || echo unavailable)"; fi
 
@@ -53,7 +63,7 @@ if [ "$(cat /proc/sys/kernel/kexec_load_disabled 2>/dev/null)" = 1 ]; then ok "k
 if grep -qw bpf <(tr ',' '\n' </sys/kernel/security/lsm 2>/dev/null); then ok "BPF LSM active ($(cat /sys/kernel/security/lsm))"; else bad "BPF LSM not active"; fi
 
 if [ -n "$(ls -A /sys/kernel/iommu_groups 2>/dev/null)" ]; then ok "IOMMU groups present"; else bad "no IOMMU groups (enable IOMMU in firmware)"; fi
-if grep -qw 'iommu.passthrough=0' /proc/cmdline; then ok "iommu.passthrough=0"; else bad "iommu.passthrough=0 missing from cmdline"; fi
+if grep -Fqw 'iommu.passthrough=0' /proc/cmdline; then ok "iommu.passthrough=0"; else bad "iommu.passthrough=0 missing from cmdline"; fi
 
 if [ "$(cat /sys/module/module/parameters/sig_enforce 2>/dev/null)" = Y ]; then ok "module signature enforcement"; else bad "module.sig_enforce not active"; fi
 

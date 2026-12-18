@@ -99,7 +99,8 @@ local mode_component = function()
         ["t"] = { name = "TERMINAL", hl = "Command" },
     }
 
-    local mode = mode_settings[vim.fn.mode(1)] or {}
+    local raw_mode = vim.fn.mode(1)
+    local mode = mode_settings[raw_mode] or { name = raw_mode, hl = "Normal" }
 
     return table.concat({
         "%#StatusLineMode" .. mode.hl .. "Inverted" .. "#",
@@ -124,8 +125,8 @@ function _G.get_search_count()
     if last_search == '' then return "" end
 
     -- Safe search count limits to prevent lockups on huge files
-    local search = vim.fn.searchcount({ maxcount = 9999, timeout = 500 })
-    if search.total == 0 then return "" end
+    local ok, search = pcall(vim.fn.searchcount, { maxcount = 9999, timeout = 500 })
+    if not ok or not search or not search.total or search.total == 0 then return "" end
 
     -- Styled to use your existing ModeCommand highlight group (Yellow)
     return string.format("%%#StatusLineModeCommandDimbg# [%d/%d] ", search.current, search.total)

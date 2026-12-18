@@ -15,6 +15,7 @@
       };
       gamemode.enable = true;
     };
+    users.users.tim.extraGroups = ["gamemode"];
     environment.systemPackages = with pkgs; [
       mangohud
       prismlauncher

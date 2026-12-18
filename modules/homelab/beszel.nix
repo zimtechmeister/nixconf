@@ -1,6 +1,7 @@
 {
   flake.nixosModules.beszel = {
     config,
+    lib,
     pkgs,
     ...
   }: let
@@ -11,6 +12,7 @@
 
     ensureHubKey = pkgs.writeShellScript "beszel-hub-ensure-ssh-key" ''
       set -euo pipefail
+      trap '${pkgs.coreutils}/bin/rm -f "${pubKey}.tmp"' EXIT
       ${pkgs.coreutils}/bin/mkdir -p "${keyDir}"
       if [ ! -f "${privKey}" ]; then
         ${pkgs.openssh}/bin/ssh-keygen -t ed25519 -N "" -C "" -q -f "${privKey}"
@@ -32,7 +34,7 @@
     # Ensure the hub's SSH keypair (and derived .pub file) exist before beszel-hub
     # serves so the local beszel-agent can load the public key via LoadCredential
     # without manual key copying or extra secrets.
-    systemd.services.beszel-hub.serviceConfig.ExecStartPre = [
+    systemd.services.beszel-hub.serviceConfig.ExecStartPre = lib.mkBefore [
       "${ensureHubKey}"
     ];
 
@@ -52,7 +54,8 @@
 
     systemd.services.beszel-agent = {
       after = ["beszel-hub.service"];
-      wants = ["beszel-hub.service"];
+      requires = ["beszel-hub.service"];
+      partOf = ["beszel-hub.service"];
       serviceConfig.LoadCredential = [
         "beszel-key:${pubKey}"
       ];

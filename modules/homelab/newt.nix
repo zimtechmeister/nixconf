@@ -5,7 +5,7 @@
     ...
   }: {
     sops.secrets."newt-secret" = {
-      sopsFile = ../../secrets/hosts/optiplex3000.yaml;
+      restartUnits = ["newt.service"];
     };
 
     services.newt = {

@@ -4,9 +4,12 @@
     theme,
     ...
   }: let
-    nixIcon = pkgs.writeTextDir "share/vicinae/themes/icons/nix.svg" (
-      builtins.readFile "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg"
-    );
+    nixIcon = pkgs.linkFarm "vicinae-nix-icon" [
+      {
+        name = "share/vicinae/themes/icons/nix.svg";
+        path = "${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake.svg";
+      }
+    ];
     nixTheme = pkgs.writeTextDir "share/vicinae/themes/nixTheme.toml" ''
       [meta]
       version = 1
@@ -50,10 +53,10 @@
       ];
       meta.mainProgram = "vicinae";
       postBuild = ''
-        rm $out/bin/vicinae
-        cat <<EOF > $out/bin/vicinae
-        #!/usr/bin/env bash
-        export XDG_DATA_DIRS="$out/share''${XDG_DATA_DIRS:+:\$XDG_DATA_DIRS}"
+        rm "$out/bin/vicinae"
+        cat <<EOF > "$out/bin/vicinae"
+        #!${pkgs.runtimeShell}
+        export XDG_DATA_DIRS="$out/share\''${XDG_DATA_DIRS:+:\$XDG_DATA_DIRS}"
         if [ "\$1" = "server" ]; then
           shift
           exec ${pkgs.vicinae}/bin/vicinae server --config ${./settings.json} "\$@"
@@ -61,7 +64,7 @@
           exec ${pkgs.vicinae}/bin/vicinae "\$@"
         fi
         EOF
-        chmod +x $out/bin/vicinae
+        chmod +x "$out/bin/vicinae"
       '';
     };
   };

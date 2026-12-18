@@ -5,10 +5,13 @@
     ...
   }: let
     dataDir = config.services.crowdsec.settings.config.config_paths.data_dir;
+    vpsSelfIps = map (cidr: lib.head (lib.splitString "/" cidr)) (
+      config.systemd.network.networks."10-wan".address or []
+    );
   in {
     # CrowdSec replaces fail2ban on the VPS to avoid overlapping IPS/firewall
     # management on a 2 GiB host.
-    services.fail2ban.enable = lib.mkForce false;
+    services.fail2ban.enable = false;
 
     services.crowdsec = {
       enable = true;
@@ -47,10 +50,7 @@
             description = "Whitelist the VPS own public IPs (e.g. auto-upgrade fetching from Harmonia)";
             whitelist = {
               reason = "VPS own public addresses";
-              ip = [
-                "62.83.181.20"
-                "2a03:4000:26:1185:d4f4:b5ff:fe7a:12bf"
-              ];
+              ip = vpsSelfIps;
             };
           }
           {
@@ -74,5 +74,8 @@
       enable = true;
       registerBouncer.enable = true;
     };
+
+    # Avoid boot race with nftables initialization (NixOS/nixpkgs#476253).
+    systemd.services.crowdsec-firewall-bouncer.after = ["nftables.service"];
   };
 }

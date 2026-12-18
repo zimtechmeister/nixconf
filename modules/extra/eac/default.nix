@@ -62,6 +62,7 @@
             };
 
             programs.nix-ld = {
+              enable = true;
               libraries = eacServiceLibs;
             };
 
@@ -113,7 +114,7 @@
       isExecutable = true;
       replacements = {
         inherit (pkgs) bash;
-        path = lib.makeBinPath (with pkgs; [coreutils gnused gnugrep util-linux efibootmgr diffutils]);
+        path = lib.makeBinPath (with pkgs; [coreutils gawk gnused util-linux efibootmgr diffutils]);
         configurationLimit = toString configurationLimit;
         sdboot = misc.opensuseSystemdBoot;
         efiLabel = lib.escapeShellArg efiLabel;
@@ -126,7 +127,7 @@
 
     eacReboot = pkgs.writeShellApplication {
       name = "eac-reboot";
-      runtimeInputs = with pkgs; [coreutils gnused efibootmgr config.systemd.package];
+      runtimeInputs = with pkgs; [coreutils findutils gawk efibootmgr config.systemd.package];
       text = ''
         if [ "$(id -u)" -ne 0 ]; then
           echo "eac-reboot: run with sudo" >&2
@@ -134,17 +135,28 @@
         fi
         # Boot once into the openSUSE-signed systemd-boot firmware entry and
         # select the newest EAC generation. Next reboot returns to Limine.
-        entry=$(find ${esp}/loader/entries -maxdepth 1 -name 'eac-generation-*.conf' -printf '%f\n' | sort -t- -k3 -n | tail -1)
+        entry=""
+        if [ -d "${esp}/loader/entries" ]; then
+          entry=$(find "${esp}/loader/entries" -maxdepth 1 -name 'eac-generation-*.conf' -printf '%f\n' | sort -t- -k3 -n | tail -1)
+        fi
         [ -n "$entry" ] || {
           echo "eac-reboot: no EAC boot entry installed" >&2
           exit 1
         }
-        num=$(efibootmgr | sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\)\*\? ${efiLabel}\b.*/\1/p' | head -1)
+        efiboot=$(efibootmgr)
+        num=$(awk -v label=${lib.escapeShellArg efiLabel} '
+          /^Boot[0-9A-Fa-f]{4}\*? / {
+            id = substr($1, 5, 4)
+            rest = substr($0, length($1) + 2)
+            sub(/\t.*/, "", rest)
+            if (rest == label) { print id; exit }
+          }
+        ' <<< "$efiboot")
         [ -n "$num" ] || {
           echo "eac-reboot: no firmware boot entry labelled '${efiLabel}'" >&2
           exit 1
         }
-        bootctl --esp-path=${esp} set-oneshot "$entry"
+        bootctl --esp-path="${esp}" set-oneshot "$entry"
         efibootmgr -q -n "$num"
         echo "Rebooting into $entry via Boot$num (${efiLabel})"
         systemctl reboot
@@ -199,8 +211,10 @@
         # Install openSUSE-signed systemd-boot, EAC kernel/initrd, and UEFI entry
         # after Limine finishes installing.
         boot.loader.limine.extraInstallCommands = ''
-          shopt -s nullglob
-          ${installer} ${esp} /nix/var/nix/profiles/system-*-link
+          (
+            shopt -s nullglob
+            ${installer} "${esp}" /nix/var/nix/profiles/system-*-link
+          )
         '';
       })
     ];

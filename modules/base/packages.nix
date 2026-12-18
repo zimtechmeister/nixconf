@@ -12,7 +12,6 @@
       htop
       ripgrep
       less
-      man
       man-db
       man-pages
       trash-cli
@@ -81,6 +80,9 @@
       enable = true;
     };
 
-    virtualisation.docker.enable = true;
+    virtualisation.docker = {
+      enable = true;
+      autoPrune.enable = true;
+    };
   };
 }

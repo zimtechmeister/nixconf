@@ -8,7 +8,11 @@ Run from anywhere:
 """
 
 import base64
+import gzip
+import hashlib
 import io
+import lzma
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +27,11 @@ KMPS = {
 }
 WANTED = {"kernel-default", "systemd-boot", "shim", *KMPS.values()}
 NS = {"c": "http://linux.duke.edu/metadata/common", "r": "http://linux.duke.edu/metadata/repo"}
+HTTP_TIMEOUT = 60
+SAFE_TOKEN_RE = re.compile(r"^[0-9A-Za-z._+-]+$")
+SAFE_HREF_RE = re.compile(r"^[0-9A-Za-z._/+:-]+$")
+HEX_RE = re.compile(r"^[0-9a-fA-F]+$")
+SUPPORTED_HASHES = {"sha256", "sha512"}
 
 
 def base(snapshot: str) -> str:
@@ -30,8 +39,42 @@ def base(snapshot: str) -> str:
 
 
 def fetch(url: str) -> bytes:
-    with urllib.request.urlopen(url) as r:
+    with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as r:
         return r.read()
+
+
+def validate_token(value: str | None, label: str) -> str:
+    if not value or ".." in value or not SAFE_TOKEN_RE.match(value):
+        sys.exit(f"unsafe or missing {label}: {value!r}")
+    return value
+
+
+def validate_href(value: str | None) -> str:
+    if not value or value.startswith("/") or ".." in Path(value).parts or not SAFE_HREF_RE.match(value):
+        sys.exit(f"unsafe or missing href: {value!r}")
+    return value
+
+
+def validate_checksum(kind: str | None, hexdigest: str | None) -> tuple[str, str]:
+    if kind not in SUPPORTED_HASHES or not hexdigest or not HEX_RE.match(hexdigest):
+        sys.exit(f"unsupported or invalid checksum: {kind!r} {hexdigest!r}")
+    return kind, hexdigest.lower()
+
+
+def verify_checksum(data: bytes, kind: str, expected_hex: str, label: str) -> None:
+    actual = hashlib.new(kind, data).hexdigest().lower()
+    if actual != expected_hex:
+        sys.exit(f"{label}: {kind} mismatch (expected {expected_hex}, got {actual})")
+
+
+def decompress(data: bytes, href: str) -> bytes:
+    if href.endswith(".zst"):
+        return subprocess.run(["zstd", "-dc"], input=data, stdout=subprocess.PIPE, check=True).stdout
+    if href.endswith(".gz"):
+        return gzip.decompress(data)
+    if href.endswith(".xz"):
+        return lzma.decompress(data)
+    return data
 
 
 def sri(kind: str, hexdigest: str) -> str:
@@ -40,11 +83,21 @@ def sri(kind: str, hexdigest: str) -> str:
 
 def packages(snapshot: str) -> dict[str, list[dict]]:
     repomd = ET.fromstring(fetch(f"{base(snapshot)}/repodata/repomd.xml"))
-    href = repomd.find("r:data[@type='primary']/r:location", NS).get("href")
+    primary_el = repomd.find("r:data[@type='primary']", NS)
+    if primary_el is None:
+        sys.exit("repomd.xml: missing primary metadata entry")
+    loc_el = primary_el.find("r:location", NS)
+    ck_el = primary_el.find("r:checksum", NS)
+    if loc_el is None or ck_el is None:
+        sys.exit("repomd.xml: missing primary location or checksum")
+    href = validate_href(loc_el.get("href"))
+    ck_kind, ck_hex = validate_checksum(ck_el.get("type"), (ck_el.text or "").strip())
+
+    raw_primary = fetch(f"{base(snapshot)}/{href}")
+    verify_checksum(raw_primary, ck_kind, ck_hex, href)
+    primary = decompress(raw_primary, href)
+
     found: dict[str, list[dict]] = {}
-    primary = subprocess.run(
-        ["zstd", "-dc"], input=fetch(f"{base(snapshot)}/{href}"), stdout=subprocess.PIPE, check=True
-    ).stdout
     for _, el in ET.iterparse(io.BytesIO(primary)):
         if el.tag != f"{{{NS['c']}}}package":
             continue
@@ -52,12 +105,21 @@ def packages(snapshot: str) -> dict[str, list[dict]]:
         if name in WANTED and el.findtext("c:arch", namespaces=NS) == "x86_64":
             v = el.find("c:version", NS)
             ck = el.find("c:checksum", NS)
+            loc = el.find("c:location", NS)
+            if v is None or ck is None or loc is None:
+                sys.exit(f"{name}: malformed package metadata entry")
+            ver = validate_token(v.get("ver"), f"{name} ver")
+            rel = validate_token(v.get("rel"), f"{name} rel")
+            pkg_href = validate_href(loc.get("href"))
+            pkg_ck_kind, pkg_ck_hex = validate_checksum(ck.get("type"), (ck.text or "").strip())
             found.setdefault(name, []).append(
                 {
-                    "ver": v.get("ver"),
-                    "rel": v.get("rel"),
-                    "href": el.find("c:location", NS).get("href"),
-                    "hash": sri(ck.get("type"), ck.text),
+                    "ver": ver,
+                    "rel": rel,
+                    "href": pkg_href,
+                    "hash_kind": pkg_ck_kind,
+                    "hash_hex": pkg_ck_hex,
+                    "hash": sri(pkg_ck_kind, pkg_ck_hex),
                 }
             )
         el.clear()
@@ -78,8 +140,8 @@ def main() -> None:
     found = packages(snapshot)
 
     kernel = only(found, "kernel-default")
-    krel = kernel["rel"].split(".")[0]
-    mod_dir = f"{kernel['ver']}-{krel}-default"
+    krel = validate_token(kernel["rel"].split(".")[0], "kernel release")
+    mod_dir = validate_token(f"{kernel['ver']}-{krel}-default", "mod_dir")
     kmps = {
         attr: only(found, name, lambda p: p["ver"].endswith(f"_k{kernel['ver']}_{krel}"))
         for attr, name in KMPS.items()
@@ -88,14 +150,37 @@ def main() -> None:
     shim = only(found, "shim")
 
     config_name = f"kernel-{mod_dir}.config"
+    target_config = HERE / config_name
     with tempfile.TemporaryDirectory() as tmp:
-        rpm = Path(tmp) / "kernel.rpm"
-        rpm.write_bytes(fetch(f"{base(snapshot)}/{kernel['href']}"))
+        tmp_path = Path(tmp)
+        rpm_bytes = fetch(f"{base(snapshot)}/{kernel['href']}")
+        verify_checksum(rpm_bytes, kernel["hash_kind"], kernel["hash_hex"], kernel["href"])
+        rpm = tmp_path / "kernel.rpm"
+        rpm.write_bytes(rpm_bytes)
+
+        payload = tmp_path / "payload.cpio"
+        with payload.open("wb") as out_f:
+            subprocess.run(["rpm2cpio", str(rpm)], stdout=out_f, check=True)
+
         member = f"./usr/lib/modules/{mod_dir}/config"
-        subprocess.run(f"rpm2cpio {rpm} | cpio -idm --quiet {member}", shell=True, cwd=tmp, check=True)
+        with payload.open("rb") as in_f:
+            subprocess.run(
+                ["cpio", "-idm", "--quiet", "--no-absolute-filenames", "--", member],
+                stdin=in_f,
+                cwd=tmp_path,
+                check=True,
+            )
+
+        extracted = tmp_path / "usr" / "lib" / "modules" / mod_dir / "config"
+        if not extracted.is_file():
+            sys.exit(f"extracted kernel config missing: {extracted}")
+
+        tmp_target = HERE / f".{config_name}.tmp"
+        shutil.copyfile(extracted, tmp_target)
+        tmp_target.replace(target_config)
         for old in HERE.glob("kernel-*.config"):
-            old.unlink()
-        shutil.copyfile(Path(tmp) / member, HERE / config_name)
+            if old != target_config:
+                old.unlink()
 
     def pkg(p: dict, indent: str) -> str:
         return f'{indent}urls = mirrors "{p["href"]}";\n{indent}hash = "{p["hash"]}";\n'

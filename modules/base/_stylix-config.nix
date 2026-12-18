@@ -1,4 +1,8 @@
-theme: { pkgs, lib, ... }: {
+theme: {
+  pkgs,
+  lib,
+  ...
+}: {
   stylix = {
     enable = true;
 
@@ -27,19 +31,19 @@ theme: { pkgs, lib, ... }: {
       };
       monospace = {
         name = theme.fonts.monospace.name;
-        package = lib.attrByPath theme.fonts.monospace.package null pkgs;
+        package = lib.getAttrFromPath theme.fonts.monospace.package pkgs;
       };
       sansSerif = {
         name = theme.fonts.sansSerif.name;
-        package = lib.attrByPath theme.fonts.sansSerif.package null pkgs;
+        package = lib.getAttrFromPath theme.fonts.sansSerif.package pkgs;
       };
       serif = {
         name = theme.fonts.serif.name;
-        package = lib.attrByPath theme.fonts.serif.package null pkgs;
+        package = lib.getAttrFromPath theme.fonts.serif.package pkgs;
       };
       emoji = {
         name = theme.fonts.emoji.name;
-        package = lib.attrByPath theme.fonts.emoji.package null pkgs;
+        package = lib.getAttrFromPath theme.fonts.emoji.package pkgs;
       };
     };
   };

@@ -23,12 +23,12 @@
     toLuaTableEntries = attrs: let
       processed = pkgs.lib.mapAttrs (n: v:
         if builtins.isAttrs v
-        then v.name
+        then (v.name or null)
         else v)
       attrs;
       stringAttrs = pkgs.lib.filterAttrs (n: v: builtins.isString v) processed;
     in
-      pkgs.lib.concatStringsSep "\n    " (pkgs.lib.mapAttrsToList (name: value: "${name} = \"${value}\",") stringAttrs);
+      pkgs.lib.concatStringsSep "\n    " (pkgs.lib.mapAttrsToList (name: value: "[${builtins.toJSON name}] = ${builtins.toJSON value},") stringAttrs);
   in
     pkgs.writeText "theme.lua" ''
       return {
@@ -48,11 +48,15 @@
       ghostty = "${lib.getExe ghostty}",
     }
   '';
+  luaConfig = lib.fileset.toSource {
+    root = ./lua;
+    fileset = lib.fileset.difference ./lua ./lua/.luarc.json;
+  };
   # Create a directory for the config files
   configDir = pkgs.symlinkJoin {
     name = "hyprland-config";
     paths = [
-      ./lua
+      luaConfig
       (pkgs.linkFarm "hyprland-theme" [
         {
           name = "theme.lua";
@@ -79,13 +83,18 @@ in
     nativeBuildInputs = [pkgs.makeWrapper];
 
     postBuild = ''
-      wrapProgram $out/bin/hyprland \
+      wrapProgram "$out/bin/hyprland" \
         --add-flags "-c ${configDir}/hyprland.lua" \
         --set HYPRLAND_CONFIG "${configDir}/hyprland.lua" \
         --prefix PATH : "$out/bin"
 
-      if [ -f $out/bin/start-hyprland ]; then
-        wrapProgram $out/bin/start-hyprland \
+      if [ -e "$out/bin/Hyprland" ]; then
+        rm "$out/bin/Hyprland"
+        ln -s hyprland "$out/bin/Hyprland"
+      fi
+
+      if [ -f "$out/bin/start-hyprland" ]; then
+        wrapProgram "$out/bin/start-hyprland" \
           --set HYPRLAND_CONFIG "${configDir}/hyprland.lua" \
           --prefix PATH : "$out/bin"
       fi
@@ -100,10 +109,10 @@ in
         find "$dir" -mindepth 1 -maxdepth 1 -type l | while read -r sym; do
           if [ -d "$sym" ]; then
             local target
-            target=$(readlink "$sym")
+            target=$(readlink -f "$sym")
             rm "$sym"
             mkdir -p "$sym"
-            cp -r "$target"/* "$sym/"
+            cp -a "$target"/. "$sym/"
             resolve_dir_symlinks "$sym"
           fi
         done
@@ -115,10 +124,10 @@ in
       fi
 
       # Find and replace all references to upstream hyprland in text files, pruning bin/ to avoid wrapper loops
-      find -L "$out" -path "$out/bin" -prune -o -type f | while read -r file; do
+      find -L "$out" -path "$out/bin" -prune -o -type f -print | while read -r file; do
         if grep -qI "$upstream" "$file"; then
           if [ -L "$file" ]; then
-            target=$(readlink "$file")
+            target=$(readlink -f "$file")
             rm "$file"
             cp "$target" "$file"
           fi

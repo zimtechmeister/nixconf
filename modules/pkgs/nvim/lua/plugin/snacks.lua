@@ -75,15 +75,8 @@ require("snacks").setup({
     zen = { enabled = false },
 })
 
--- notify
-vim.keymap.set('n', '<Esc', function() Snacks.notifier.hide() end, { desc = "Notification (Hide)" })
-vim.keymap.set('n', '<leader>n', function()
-    if package.loaded["noice"] then
-        vim.cmd("NoiceSnacks")
-    else
-        Snacks.notifier.show_history()
-    end
-end, { desc = "Notification History" })
+-- notify (re-enable alongside notifier = { enabled = true })
+-- vim.keymap.set('n', '<leader>n', function() Snacks.notifier.show_history() end, { desc = "Notification History" })
 
 -- lazygit
 -- vim.keymap.set('n', '<leader>g', function() Snacks.lazygit.open() end, { desc = "Lazygit" })

@@ -2,13 +2,14 @@ local theme = require("theme")
 
 local home = os.getenv("HOME")
 if home then
-    os.execute("mkdir -p " .. home .. "/.config/hypr")
-
     local monitors_file = home .. "/.config/hypr/monitors.lua"
     local f = io.open(monitors_file, "r")
     if f then
         f:close()
-        pcall(dofile, monitors_file)
+        local ok, err = pcall(dofile, monitors_file)
+        if not ok then
+            io.stderr:write("Failed to load " .. monitors_file .. ": " .. tostring(err) .. "\n")
+        end
     end
 end
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
@@ -41,7 +42,7 @@ hl.config({
     decoration = {
         shadow = {
             color = theme.colors.base11,
-            color_inactive = theme.colors.base11 .. "00",
+            color_inactive = theme.colors.base11 and (theme.colors.base11 .. "00") or nil,
         },
     },
 

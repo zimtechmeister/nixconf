@@ -10,77 +10,92 @@
     ntfyUrlPath = config.sops.secrets."ntfy-url".path;
 
     ntfySend = pkgs.writeShellScriptBin "ntfy-send" ''
-      set -euo pipefail
+            set -euo pipefail
 
-      priority="default"
-      tags=""
+            priority="default"
+            tags=""
 
-      while [ "$#" -gt 0 ]; do
-        case "$1" in
-          --priority)
-            priority="$2"
-            shift 2
-            ;;
-          --tags)
-            tags="$2"
-            shift 2
-            ;;
-          --)
+            while [ "$#" -gt 0 ]; do
+              case "$1" in
+                --priority)
+                  if [ "$#" -lt 2 ]; then
+                    echo "Error: --priority requires a value" >&2
+                    exit 1
+                  fi
+                  priority="$2"
+                  shift 2
+                  ;;
+                --tags)
+                  if [ "$#" -lt 2 ]; then
+                    echo "Error: --tags requires a value" >&2
+                    exit 1
+                  fi
+                  tags="$2"
+                  shift 2
+                  ;;
+                --)
+                  shift
+                  break
+                  ;;
+                *)
+                  break
+                  ;;
+              esac
+            done
+
+            if [ "$#" -lt 1 ]; then
+              echo "Usage: ntfy-send [--priority <p>] [--tags <csv>] <title> [message]" >&2
+              exit 1
+            fi
+
+            title="$(printf '%s' "$1" | ${pkgs.coreutils}/bin/tr -d '\r\n')"
+            priority="$(printf '%s' "$priority" | ${pkgs.coreutils}/bin/tr -d '\r\n')"
+            tags="$(printf '%s' "$tags" | ${pkgs.coreutils}/bin/tr -d '\r\n')"
             shift
-            break
-            ;;
-          *)
-            break
-            ;;
-        esac
-      done
 
-      if [ "$#" -lt 1 ]; then
-        echo "Usage: ntfy-send [--priority <p>] [--tags <csv>] <title> [message]" >&2
-        exit 1
-      fi
+            if [ "$#" -gt 0 ]; then
+              body="$*"
+            elif [ ! -t 0 ]; then
+              body="$(${pkgs.coreutils}/bin/cat)"
+            else
+              body=""
+            fi
 
-      title="$1"
-      shift
+            if [ ! -r "${ntfyUrlPath}" ]; then
+              echo "ntfy-url secret is not readable at ${ntfyUrlPath}" >&2
+              exit 1
+            fi
 
-      if [ "$#" -gt 0 ]; then
-        body="$*"
-      elif [ ! -t 0 ]; then
-        body="$(${pkgs.coreutils}/bin/cat)"
-      else
-        body=""
-      fi
+            url="$(${pkgs.coreutils}/bin/tr -d '\r\n' < "${ntfyUrlPath}")"
+            if [ -z "$url" ]; then
+              echo "ntfy-url secret is empty" >&2
+              exit 1
+            fi
 
-      if [ ! -r "${ntfyUrlPath}" ]; then
-        echo "ntfy-url secret is not readable at ${ntfyUrlPath}; skipping notification" >&2
-        exit 0
-      fi
+            # Keep payload under ntfy.sh's 4096-byte inline limit so it renders as a push notification
+            body_bytes="$(printf '%s' "$body" | ${pkgs.coreutils}/bin/wc -c)"
+            if [ "$body_bytes" -gt 3500 ]; then
+              body="$(printf '%s' "$body" | ${pkgs.coreutils}/bin/head -c 3500)
+      ... (truncated)"
+            fi
 
-      url="$(${pkgs.coreutils}/bin/tr -d '\r\n' < "${ntfyUrlPath}")"
-      if [ -z "$url" ]; then
-        echo "ntfy-url secret is empty; skipping notification" >&2
-        exit 0
-      fi
+            args=(
+              -fsS
+              --connect-timeout 5
+              --max-time 15
+              --retry 2
+              --retry-connrefused
+              -H "Title: $title"
+              -H "Priority: $priority"
+            )
+            if [ -n "$tags" ]; then
+              args+=(-H "Tags: $tags")
+            fi
 
-      # Keep payload under ntfy.sh's 4096-byte inline limit so it renders as a push notification
-      if [ "''${#body}" -gt 3500 ]; then
-        body="''${body:0:3500}
-... (truncated)"
-      fi
-
-      args=(
-        -fsS
-        --connect-timeout 5
-        --max-time 15
-        --retry 2
-        -H "Title: $title"
-        -H "Priority: $priority"
-      )
-      if [ -n "$tags" ]; then
-        args+=(-H "Tags: $tags")
-      fi
-
-      printf '%s' "$body" | ${pkgs.curl}/bin/curl "''${args[@]}" --data-binary @- "$url" >/dev/null
+            # Pass secret URL via curl config file descriptor instead of argv (/proc/<pid>/cmdline)
+            printf '%s' "$body" | ${pkgs.curl}/bin/curl "''${args[@]}" \
+              -K <(printf 'url = "%s"\n' "''${url//\"/\\\"}") \
+              --data-binary @- >/dev/null
     '';
 
     smartdNotify = pkgs.writeShellScript "smartd-ntfy" ''
@@ -107,7 +122,7 @@
       };
 
       diskUsageThreshold = lib.mkOption {
-        type = lib.types.int;
+        type = lib.types.ints.between 1 100;
         default = 85;
         description = "Disk usage percentage threshold for ntfy alerts.";
       };
@@ -134,15 +149,19 @@
 
       environment.systemPackages = [ntfySend];
 
-      systemd.services =
+      systemd.services = lib.mkMerge [
         (lib.genAttrs cfg.watchedServices (_: {
           onFailure = ["notify-failure@%n.service"];
         }))
-        // {
+        {
           "notify-failure@" = {
             description = "Send ntfy alert when %i fails";
             after = ["network-online.target"];
             wants = ["network-online.target"];
+            unitConfig = {
+              StartLimitIntervalSec = 600;
+              StartLimitBurst = 5;
+            };
             serviceConfig.Type = "oneshot";
             scriptArgs = "%i";
             script = ''
@@ -161,29 +180,31 @@
             wants = ["network-online.target"];
             serviceConfig.Type = "oneshot";
             script = ''
-              set -euo pipefail
-              threshold="${toString cfg.diskUsageThreshold}"
-              alerts=""
+                            set -euo pipefail
+                            threshold="${toString cfg.diskUsageThreshold}"
+                            alerts=""
 
-              while read -r fs blocks used avail pct mount; do
-                pct_num="''${pct%\%}"
-                if [ "$pct_num" -ge "$threshold" ]; then
-                  alerts="''${alerts}''${mount} (''${fs}): ''${pct} used
-"
-                fi
-              done < <(${pkgs.coreutils}/bin/df -P -l -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs | ${pkgs.coreutils}/bin/tail -n +2)
+                            while read -r pct fs mount; do
+                              pct_num="''${pct%\%}"
+                              [[ "$pct_num" =~ ^[0-9]+$ ]] || continue
+                              if [ "$pct_num" -ge "$threshold" ]; then
+                                alerts="''${alerts}''${mount} (''${fs}): ''${pct} used
+              "
+                              fi
+                            done < <(${pkgs.coreutils}/bin/df -P -l --output=pcent,source,target -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs | ${pkgs.coreutils}/bin/tail -n +2)
 
-              if [ -n "$alerts" ]; then
-                summary="$(${pkgs.coreutils}/bin/df -h -l -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs)"
-                printf 'Filesystems at or above %s%%:\n%s\n%s\n' "$threshold" "$alerts" "$summary" | \
-                  ${ntfySend}/bin/ntfy-send \
-                    --priority high \
-                    --tags warning,floppy_disk \
-                    "[${host}] Disk usage >= ''${threshold}%"
-              fi
+                            if [ -n "$alerts" ]; then
+                              summary="$(${pkgs.coreutils}/bin/df -h -l -x tmpfs -x devtmpfs -x squashfs -x overlay -x efivarfs)"
+                              printf 'Filesystems at or above %s%%:\n%s\n%s\n' "$threshold" "$alerts" "$summary" | \
+                                ${ntfySend}/bin/ntfy-send \
+                                  --priority high \
+                                  --tags warning,floppy_disk \
+                                  "[${host}] Disk usage >= ''${threshold}%"
+                            fi
             '';
           };
-        };
+        }
+      ];
 
       systemd.timers.disk-usage-check = {
         description = "Periodic disk usage check";

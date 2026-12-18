@@ -62,10 +62,15 @@ for line in "${links[@]}"; do
 
   if [ -x "$spec/append-initrd-secrets" ]; then
     iname="${iname%.efi}-secrets-$gen.efi"
-    cp "$initrd" "$dir/$iname.tmp"
-    chmod u+w "$dir/$iname.tmp"
-    "$spec/append-initrd-secrets" "$dir/$iname.tmp"
-    mv -f "$dir/$iname.tmp" "$dir/$iname"
+    tmp_initrd="$dir/$iname.tmp"
+    (
+      umask 077
+      trap 'rm -f "$tmp_initrd"' ERR
+      cp --no-preserve=mode "$initrd" "$tmp_initrd"
+      "$spec/append-initrd-secrets" "$tmp_initrd"
+      sync -f "$tmp_initrd" 2>/dev/null || true
+      mv -f "$tmp_initrd" "$dir/$iname"
+    )
   else
     install_file "$initrd" "$dir/$iname"
   fi
@@ -103,9 +108,9 @@ editor no
 EOF
 mv -f "$esp/loader/loader.conf.tmp" "$esp/loader/loader.conf"
 
-# Garbage-collect only our own files.
+# Garbage-collect only our own files (including any stale .tmp files from failed runs).
 shopt -s nullglob
-for f in "$dir"/*-bzImage.efi "$dir"/*-initrd*.efi "$entries"/eac-generation-*.conf; do
+for f in "$dir"/*-bzImage.efi "$dir"/*-initrd*.efi "$dir"/*.tmp "$entries"/eac-generation-*.conf "$entries"/*.tmp; do
   [ -n "${keep[$f]:-}" ] || {
     rm -f "$f"
     log "removed $(basename "$f")"
@@ -113,18 +118,40 @@ for f in "$dir"/*-bzImage.efi "$dir"/*-initrd*.efi "$entries"/eac-generation-*.c
 done
 
 # Firmware boot entry pointing straight at the openSUSE-signed systemd-boot.
-# Preserves BootOrder so Limine remains the default boot manager.
+# Preserves BootOrder so Limine remains first, keeping the EAC entry appended at the end.
 if [ "$touchEfiVars" = 1 ]; then
-  findEntry() { efibootmgr | sed -n "s/^Boot\([0-9A-Fa-f]\{4\}\)\*\? $efiLabel\b.*/\1/p" | head -1; }
+  findEntry() {
+    local out
+    out=$(efibootmgr)
+    awk -v label="$efiLabel" '
+      /^Boot[0-9A-Fa-f]{4}\*? / {
+        id = substr($1, 5, 4)
+        rest = substr($0, length($1) + 2)
+        sub(/\t.*/, "", rest)
+        if (rest == label) { print id; exit }
+      }
+    ' <<< "$out"
+  }
   num=$(findEntry)
   if [ -z "$num" ]; then
     src=$(findmnt -no SOURCE --target "$esp")
-    disk="/dev/$(lsblk -no PKNAME "$src" | head -1)"
-    part=$(lsblk -no PARTN "$src" | head -1)
+    pkname=$(lsblk -nd -o PKNAME "$src")
+    part=$(lsblk -nd -o PARTN "$src")
+    if [ -z "$pkname" ] || [ -z "$part" ]; then
+      log "cannot determine parent disk/partition for ESP $src; skipping efibootmgr registration"
+      exit 0
+    fi
+    disk="/dev/$pkname"
     order=$(efibootmgr | sed -n 's/^BootOrder: //p')
     efibootmgr -q -c -d "$disk" -p "$part" -L "$efiLabel" -l '\EFI\nixos-eac\systemd-bootx64.efi'
     num=$(findEntry)
-    [ -n "$order" ] && efibootmgr -q -o "$order"
+    if [ -n "$order" ]; then
+      if [ -n "$num" ] && [[ ",$order," != *",$num,"* ]]; then
+        efibootmgr -q -o "${order},${num}"
+      else
+        efibootmgr -q -o "$order"
+      fi
+    fi
     log "created firmware boot entry Boot$num ($efiLabel)"
   fi
 fi

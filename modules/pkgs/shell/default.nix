@@ -23,8 +23,8 @@
         };
         interactiveShellInit = ''
           # Carapace completions
-          set -Ux CARAPACE_BRIDGES 'zsh,fish,bash,inshellisense'
-          carapace _carapace | source
+          set -gx CARAPACE_BRIDGES 'zsh,fish,bash,inshellisense'
+          carapace _carapace fish | source
 
           # Zoxide cd replacement
           zoxide init fish | source

@@ -9,7 +9,7 @@
     ];
   };
 
-  flake.nixosModules.hostTower = {
+  flake.nixosModules.hostTower = {lib, ...}: {
     imports = [
       inputs.disko.nixosModules.disko
       self.diskoConfigurations.tower
@@ -25,6 +25,9 @@
     hardware.facter.reportPath = ./facter.json;
 
     networking.hostName = "tower";
+
+    # Keep sshd configured for on-demand use (`sudo systemctl start sshd`) without running at boot
+    systemd.services.sshd.wantedBy = lib.mkForce [];
 
     boot.loader.limine = {
       extraEntries = ''

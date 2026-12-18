@@ -58,11 +58,12 @@
         EOF
         chmod +x "$out/bin/ghostty"
 
-        # Rewrite hardcoded upstream bin references in systemd/dbus service files
+        # Rewrite hardcoded upstream bin references in systemd, dbus, and desktop files
         upstream="${pkgs.ghostty}"
         for rel in \
           "share/systemd/user/app-com.mitchellh.ghostty.service" \
-          "share/dbus-1/services/com.mitchellh.ghostty.service"
+          "share/dbus-1/services/com.mitchellh.ghostty.service" \
+          "share/applications/com.mitchellh.ghostty.desktop"
         do
           if [ -e "$out/$rel" ]; then
             cur="$out"
@@ -73,7 +74,7 @@
                 target=$(readlink -f "$cur")
                 rm "$cur"
                 mkdir -p "$cur"
-                cp -r "$target"/* "$cur/"
+                cp -a "$target"/. "$cur/"
               fi
             done
             if [ -L "$out/$rel" ]; then

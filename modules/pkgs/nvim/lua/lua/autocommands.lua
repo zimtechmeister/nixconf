@@ -6,7 +6,7 @@ vim.api.nvim_create_autocmd('TextYankPost', {
     desc = 'Highlight when yanking (copying) text',
     group = qol,
     callback = function()
-        vim.highlight.on_yank()
+        vim.hl.on_yank()
     end,
 })
 
@@ -25,9 +25,10 @@ vim.api.nvim_create_autocmd('TextYankPost', {
 vim.api.nvim_create_autocmd("TermOpen", {
     desc = "show line numbers and more in terminal buffer",
     group = qol,
-    callback = function()
-        vim.opt.number = true
-        vim.opt.relativenumber = true
-        vim.opt.signcolumn = 'yes'
+    callback = function(args)
+        vim.opt_local.number = true
+        vim.opt_local.relativenumber = true
+        vim.opt_local.signcolumn = 'yes'
+        vim.keymap.set({ 't', 'n' }, '<C-A>', '<cmd>Cvd<CR>', { desc = 'update cwd', buffer = args.buf })
     end,
 })

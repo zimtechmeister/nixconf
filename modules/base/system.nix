@@ -1,23 +1,23 @@
-{self, ...}: {
+{
   flake.nixosModules.system = {
     lib,
     pkgs,
     ...
   }: {
-    imports = [
-      self.nixosModules.secrets
-    ];
-
     # Bootloader
     boot.loader.limine = {
       enable = true;
       package = pkgs.limine-full;
+      enableEditor = false;
+      enrollConfig = true;
+      panicOnChecksumMismatch = true;
       secureBoot = {
         enable = true;
-        sbctl = pkgs.sbctl;
         autoGenerateKeys = true;
         autoEnrollKeys = {
           enable = true;
+          # Always preserve Microsoft's 3rd-party UEFI CA keys by default to avoid breaking Option ROMs
+          extraArgs = lib.mkDefault ["--microsoft"];
         };
       };
     };

@@ -6,13 +6,13 @@
   }: {
     sops.secrets = {
       "pangolin-env" = {
-        sopsFile = ../../secrets/hosts/vps.yaml;
+        restartUnits = ["pangolin.service"];
       };
       # Expected key in secrets/hosts/vps.yaml:
       #   traefik-env: |
       #     CF_DNS_API_TOKEN=<cloudflare-zone-dns-edit-token>
       "traefik-env" = {
-        sopsFile = ../../secrets/hosts/vps.yaml;
+        restartUnits = ["traefik.service"];
       };
     };
 

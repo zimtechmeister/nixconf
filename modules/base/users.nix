@@ -1,14 +1,20 @@
 {
-  flake.nixosModules.users = {config, ...}: {
+  flake.nixosModules.users = {
+    config,
+    lib,
+    ...
+  }: {
+    security.sudo.execWheelOnly = true;
+
+    users.mutableUsers = lib.mkDefault false;
+
     users.users = {
       "tim" = {
         isNormalUser = true;
         description = "tim";
-        extraGroups = [
-          "networkmanager"
-          "wheel"
-        ];
-        useDefaultShell = true;
+        extraGroups =
+          ["wheel"]
+          ++ lib.optional config.networking.networkmanager.enable "networkmanager";
         hashedPasswordFile = config.sops.secrets."tim-password-hash".path;
         openssh.authorizedKeys.keys = [
           "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJLOQ37NzU1kJ7ZIgl1t03/z7uiQ0kQ969hQ7U5nY9bY desktop"

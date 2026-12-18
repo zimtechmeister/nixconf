@@ -1,37 +1,14 @@
 -- default config provided by nvim-lspconfig
 -- for reference https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md
 
--- vtsls: override nvim-lspconfig defaults (vim.lsp.config has highest priority)
-vim.lsp.config('vtsls', {
-    filetypes = { 'typescript', 'javascript', 'javascriptreact', 'typescriptreact', 'vue' },
-    settings = {
-        vtsls = {
-            tsserver = {
-                globalPlugins = {
-                    {
-                        name = '@vue/typescript-plugin',
-                        location = os.getenv('VUE_TS_PLUGIN_PATH'),
-                        languages = { 'vue' },
-                        configNamespace = 'typescript',
-                    },
-                },
-            },
-        },
-    },
-})
-
 vim.lsp.enable('lua_ls')
 vim.lsp.enable('clangd')
 vim.lsp.enable('jdtls')
--- vim.lsp.enable('rust_analyzer')
 vim.lsp.enable('nixd')
 vim.lsp.enable('tinymist')
--- vim.lsp.enable('eslint') -- can only lint but also works for .vue files
-vim.lsp.enable('vtsls')
-vim.lsp.enable('vue_ls')
-vim.lsp.enable('tailwindcss')
 
 vim.api.nvim_create_autocmd('LspAttach', {
+    group = vim.api.nvim_create_augroup('UserLspAttach', { clear = true }),
     callback = function(args)
         local bufnr = args.buf
         local client = assert(vim.lsp.get_client_by_id(args.data.client_id))
@@ -41,14 +18,14 @@ vim.api.nvim_create_autocmd('LspAttach', {
             vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = true })
             vim.keymap.set('i', '<C-Space>', function()
                 vim.lsp.completion.get()
-            end)
+            end, { desc = 'trigger completion', buffer = bufnr })
         end
 
         -- here i dont check for given capabilities anymore
         vim.keymap.set({ 'n', 'x' }, '<leader>lf', '<cmd>lua vim.lsp.buf.format({async = true})<cr>',
             { desc = 'format buffer', buffer = bufnr })
         vim.keymap.set('n', '<leader>lj', '<cmd>lua vim.diagnostic.open_float()<cr>',
-            { desc = 'show diagnostic' })
+            { desc = 'show diagnostic', buffer = bufnr })
         vim.keymap.set('n', '<leader>la', '<cmd>lua vim.lsp.buf.code_action()<cr>',
             { desc = 'code action', buffer = bufnr })
         vim.keymap.set('n', '<leader>lr', '<cmd>lua vim.lsp.buf.rename()<cr>',

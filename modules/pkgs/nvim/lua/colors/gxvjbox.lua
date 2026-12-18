@@ -202,7 +202,7 @@ local function apply_highlights()
         vim.cmd("syntax reset")
     end
     vim.o.termguicolors = true
-    vim.g.colors_name = "vjbox"
+    vim.g.colors_name = "gxvjbox"
 
     for group, settings in pairs(highlights) do
         local command = "highlight " .. group

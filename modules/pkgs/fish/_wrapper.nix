@@ -8,8 +8,12 @@
   interactiveShellInit ? "",
   shellAliases ? {},
 }: let
-  # Default minimal interactive config
-  defaultInteractiveConfig = ''
+  # Generate the alias fish script from the shellAliases attrset
+  aliasLines = pkgs.lib.mapAttrsToList (name: value: "alias ${name} ${pkgs.lib.escapeShellArg value}") shellAliases;
+  aliasConfig = pkgs.lib.concatStringsSep "\n" aliasLines;
+
+  # Combined config
+  combinedConfig = writeText "interactive.fish" ''
     if status is-interactive
       # Disable fish greeting
       set -g fish_greeting
@@ -18,21 +22,10 @@
       fish_vi_key_bindings
 
       # Default minimal Shell Aliases
-      alias grep="grep -i --color=auto"
-      alias mv="mv -i"
-      alias cp="cp -i"
-    end
-  '';
+      alias grep 'grep -i --color=auto'
+      alias mv 'mv -i'
+      alias cp 'cp -i'
 
-  # Generate the alias fish script from the shellAliases attrset
-  aliasLines = pkgs.lib.mapAttrsToList (name: value: "alias ${name}=\"${value}\"") shellAliases;
-  aliasConfig = pkgs.lib.concatStringsSep "\n" aliasLines;
-
-  # Combined config
-  combinedConfig = writeText "interactive.fish" ''
-    ${defaultInteractiveConfig}
-
-    if status is-interactive
       # Custom aliases
       ${aliasConfig}
 
@@ -43,21 +36,22 @@
 in
   symlinkJoin {
     name = "fish";
-    paths = [ fish ] ++ extraPackages;
+    paths = [fish] ++ extraPackages;
 
-    nativeBuildInputs = [ makeWrapper ];
+    nativeBuildInputs = [makeWrapper];
 
     postBuild = ''
       # Remove the un-wrapped symlink to fish
-      rm $out/bin/fish
+      rm "$out/bin/fish"
 
-      # Create our wrapped fish binary that runs with PATH prefix containing our extraPackages
-      makeWrapper ${fish}/bin/fish $out/bin/fish \
-        --prefix PATH : "$out/bin"
+      # Create our wrapped fish binary with PATH and XDG_DATA_DIRS for extraPackages and vendor_conf.d
+      makeWrapper "${fish}/bin/fish" "$out/bin/fish" \
+        --prefix PATH : "$out/bin" \
+        --prefix XDG_DATA_DIRS : "$out/share"
 
       # Install the interactive config file into the fish vendor directory
-      mkdir -p $out/share/fish/vendor_conf.d
-      cp ${combinedConfig} $out/share/fish/vendor_conf.d/interactive.fish
+      mkdir -p "$out/share/fish/vendor_conf.d"
+      cp "${combinedConfig}" "$out/share/fish/vendor_conf.d/interactive.fish"
     '';
 
     passthru = {

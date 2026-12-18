@@ -8,10 +8,13 @@
     ];
 
     # Display manager & KDE Plasma 6 (Wayland via SDDM + KWin)
-    services.displayManager.sddm.enable = true;
+    services.displayManager.sddm = {
+      enable = true;
+      wayland.enable = true;
+    };
     services.desktopManager.plasma6.enable = true;
 
-    # Hardware integration (graphics, Bluetooth -> bluedevil, scanners -> skanpage, mDNS printers)
+    # Hardware integration (graphics, scanners -> skanpage, mDNS printers via printing.nix)
     hardware.graphics = {
       enable = true;
       enable32Bit = true;
@@ -20,12 +23,6 @@
     hardware.sane = {
       enable = true;
       extraBackends = [pkgs.sane-airscan];
-    };
-
-    services.avahi = {
-      enable = true;
-      nssmdns4 = true;
-      openFirewall = true;
     };
 
     # GUI app store (Discover + Flatpak) and KDE desktop features
@@ -40,10 +37,9 @@
     # Everyday desktop applications and KDE utilities not in Plasma 6 defaults
     environment.systemPackages = with pkgs; [
       # KDE utilities
-      # kdePackages.dolphin
       kdePackages.kcalc
       kdePackages.filelight
-      kdePackages.sddm-kcm
+      kdePackages.skanpage
       kdePackages.isoimagewriter
 
       # Everyday applications

@@ -24,7 +24,6 @@
       self.nixosModules.nix-workstation
       self.nixosModules.workstation-packages
       self.nixosModules.stylix
-      self.nixosModules.television
     ];
   };
 }

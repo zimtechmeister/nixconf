@@ -1,7 +1,4 @@
-{
-  pkgs,
-  ...
-}: let
+{pkgs, ...}: let
   # Define plugins and extra packages
   plugins = with pkgs.vimPlugins; [
     nvim-lspconfig
@@ -52,30 +49,26 @@
 
   extraPackages = with pkgs; [
     # --- language servers(lsp), etc. ---
-    copilot-language-server
     lua-language-server
     jdt-language-server # java
     clang-tools # c/c++
     nixd # nix
-    nil # nix
     alejandra # nix formatter
-    tinymist #typst
-    # vue-language-server
-    # vscode-langservers-extracted # eslint
-    # vtsls # vue-ts-plugin
-    # tailwindcss-language-server
+    tinymist # typst
 
     # --- language specific tools ---
-    #rust
+    # rust
     rustc
     cargo
-    rust-analyzer
     clippy
     rustfmt
 
     gdb
 
     # --- Dependencies ---
+    ripgrep
+    fd
+    git
 
     # Snacks image
     ghostscript
@@ -88,12 +81,18 @@
     lsof
   ];
 
+  luaConfig = pkgs.lib.fileset.toSource {
+    root = ./lua;
+    fileset = pkgs.lib.fileset.fileFilter (file: !pkgs.lib.hasSuffix ".disabled" file.name) ./lua;
+  };
+
   # Replicate the project's robust plugin directory structure
   # This avoids manual runtimepath management in Lua
   packDir = pkgs.linkFarm "nvim-pack-dir" (map (plugin: {
-    name = "pack/nvim/start/${pkgs.lib.getName plugin}";
-    path = plugin;
-  }) plugins);
+      name = "pack/nvim/start/${pkgs.lib.getName plugin}";
+      path = plugin;
+    })
+    plugins);
   # Create a self-contained environment using symlinkJoin
   # This is cleaner than buildEnv + manual 'rm bin/nvim'
 in
@@ -107,10 +106,9 @@ in
 
     postBuild = ''
       # Wrap the binary in-place in our new environment
-      wrapProgram $out/bin/nvim \
-        --add-flags '-u ${./lua/init.lua}' \
-        --add-flags "--cmd 'set packpath^=${packDir} | set runtimepath^=${./lua},${packDir}'" \
-        --prefix PATH : "$out/bin"
-        # --set VUE_TS_PLUGIN_PATH "${pkgs.vue-language-server}/lib/language-tools/packages/language-server"
+      wrapProgram "$out/bin/nvim" \
+        --add-flags '-u ${luaConfig}/init.lua' \
+        --add-flags "--cmd 'set packpath^=${packDir} | set runtimepath^=${luaConfig}'" \
+        --suffix PATH : "$out/bin"
     '';
   }

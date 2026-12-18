@@ -9,12 +9,12 @@
       servers = {
         vanilla-test = {
           enable = true;
-          jvmOpts = "-Xms4092M -Xmx4092M -XX:+UseG1GC";
+          jvmOpts = "-Xms4096M -Xmx4096M -XX:+UseG1GC";
           package = pkgs.fabricServers.fabric-1_21_8;
         };
         cool-server1 = {
           enable = false;
-          jvmOpts = "-Xms4092M -Xmx4092M -XX:+UseG1GC";
+          jvmOpts = "-Xms4096M -Xmx4096M -XX:+UseG1GC";
 
           package = pkgs.fabricServers.fabric-1_21_1.override {loaderVersion = "0.16.10";};
 

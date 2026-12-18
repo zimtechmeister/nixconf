@@ -8,11 +8,12 @@ local Multiplex = function()
         if ok and parent_chan and parent_chan ~= 0 then
             -- If connection is successful, we are in a nested nvim.
             -- Send command to parent via RPC and wait for it to be processed.
-            -- Using rpcrequest with nvim_exec is a reliable, synchronous way to run a command.
-            pcall(vim.fn.rpcrequest, parent_chan, "nvim_exec", "terminal", false)
+            local req_ok = pcall(vim.fn.rpcrequest, parent_chan, "nvim_exec2", "terminal", {})
             vim.fn.chanclose(parent_chan)
-            vim.cmd("q")
-            return
+            if req_ok then
+                vim.cmd("q")
+                return
+            end
         end
     end
     -- If not a nested nvim, or if connection failed, open terminal in current instance.
@@ -22,15 +23,21 @@ end
 vim.api.nvim_create_user_command("Multiplex", Multiplex, {})
 
 local Cvd = function()
-    if vim.bo.buftype == "terminal" then
-        local pid = vim.fn.jobpid(vim.b.terminal_job_id)
-        if pid and pid > 0 then
-            local cwd = vim.fn.system("readlink -f /proc/" .. pid .. "/cwd"):gsub("%s*$", "")
-            if cwd and cwd ~= "" then
-                vim.cmd("cd " .. cwd)
-                vim.notify("Changed cwd to " .. cwd)
-            end
-        end
+    if vim.bo.buftype ~= "terminal" then
+        return
+    end
+    local job_id = vim.b.terminal_job_id
+    if not job_id then
+        return
+    end
+    local ok, pid = pcall(vim.fn.jobpid, job_id)
+    if not ok or not pid or pid <= 0 then
+        return
+    end
+    local cwd = vim.uv.fs_realpath("/proc/" .. pid .. "/cwd")
+    if cwd and cwd ~= "" then
+        vim.api.nvim_set_current_dir(cwd)
+        vim.notify("Changed cwd to " .. cwd)
     end
 end
 
