@@ -32,6 +32,7 @@
   flake.nixosModules.nix = {config, ...}: {
     imports = [
       self.nixosModules.nix-signing-trust
+      inputs.nix-index-database.nixosModules.default
     ];
 
     sops.secrets."nix-signing-key" = {
@@ -39,11 +40,22 @@
       mode = "0400";
     };
 
-    # Keep at least 2 generations (current + 1 rollback) even if older than 3 days.
-    programs.nh.clean = {
-      enable = true;
-      dates = "01:00";
-      extraArgs = "--keep 2 --keep-since 3d";
+    programs = {
+      nix-index = {
+        enable = true;
+        enableFishIntegration = true;
+      };
+      nix-index-database.comma.enable = true;
+      nh = {
+        enable = true;
+        flake = "/home/tim/nixconf";
+        # Keep at least 2 generations (current + 1 rollback) even if older than 3 days.
+        clean = {
+          enable = true;
+          dates = "01:00";
+          extraArgs = "--keep 2 --keep-since 3d";
+        };
+      };
     };
     systemd.timers.nh-clean.timerConfig.RandomizedDelaySec = "45min";
 
@@ -67,35 +79,14 @@
         secret-key-files = [
           config.sops.secrets."nix-signing-key".path
         ];
+        extra-substituters = [
+          "https://nix-community.cachix.org"
+        ];
+        extra-trusted-public-keys = [
+          "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+        ];
       };
     };
     nixpkgs.config.allowUnfree = true;
-  };
-
-  flake.nixosModules.nix-workstation = {
-    imports = [
-      inputs.nix-index-database.nixosModules.default
-    ];
-
-    programs = {
-      nix-index = {
-        enable = true;
-        enableFishIntegration = true;
-      };
-      nix-index-database.comma.enable = true;
-      nh = {
-        enable = true;
-        flake = "/home/tim/nixconf";
-      };
-    };
-
-    nix.settings = {
-      extra-substituters = [
-        "https://nix-community.cachix.org"
-      ];
-      extra-trusted-public-keys = [
-        "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-      ];
-    };
   };
 }

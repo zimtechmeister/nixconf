@@ -1,6 +1,7 @@
 {self, ...}: {
   flake.nixosModules.base-packages = {pkgs, ...}: {
     environment.systemPackages = with pkgs; [
+      jujutsu # TODO: module
       curl
       wget
       git
@@ -19,29 +20,19 @@
       fd
       smartmontools
       bat
+      difftastic
+      hunk
+      tealdeer
       bottom
+      lazygit
+      gh
       killall
       gzip
       zip
       unzip
       cpio
-      wireguard-tools
-    ];
-    environment.sessionVariables = {
-      EDITOR = "nvim";
-      VISUAL = "nvim";
-    };
-  };
-
-  flake.nixosModules.workstation-packages = {pkgs, ...}: {
-    environment.systemPackages = with pkgs; [
-      jujutsu # TODO: module
-      difftastic
-      hunk
-      tealdeer
-      lazygit
-      gh
       ntfs3g
+      wireguard-tools
       openconnect
       openvpn
       pass
@@ -75,6 +66,11 @@
       rustc
       cargo
     ];
+
+    environment.sessionVariables = {
+      EDITOR = "nvim";
+      VISUAL = "nvim";
+    };
 
     programs.nix-ld = {
       enable = true;

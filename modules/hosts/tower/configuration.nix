@@ -14,7 +14,7 @@
       inputs.disko.nixosModules.disko
       self.diskoConfigurations.tower
 
-      self.nixosModules.workstation
+      self.nixosModules.base
       self.nixosModules.hyprland
       self.nixosModules.eac
 
