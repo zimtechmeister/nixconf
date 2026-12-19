@@ -28,6 +28,7 @@
       diskUsageThreshold = 85;
       watchedServices = [
         "tailscaled"
+        "actual"
         "beszel-hub"
         "beszel-agent"
         "gokapi"
