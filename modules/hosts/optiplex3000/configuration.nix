@@ -46,6 +46,7 @@
         "redis-paperless"
         "samba-smbd"
         "smartd"
+        "t3code"
       ];
     };
 

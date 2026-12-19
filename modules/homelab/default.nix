@@ -13,6 +13,7 @@
       self.nixosModules.smb
       self.nixosModules.beszel
       self.nixosModules.paperless
+      self.nixosModules.t3code
     ];
   };
 }
