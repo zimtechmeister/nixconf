@@ -5,13 +5,8 @@
     ...
   }: let
     t3code = self.packages.${pkgs.stdenv.hostPlatform.system}.t3code;
-    agentTools = with pkgs; [
-      antigravity-cli
-      antigravity-hub
-      antigravity-acp
-    ];
   in {
-    environment.systemPackages = [t3code] ++ agentTools;
+    environment.systemPackages = [t3code];
 
     systemd.services.t3code = {
       description = "T3 Code headless server";
@@ -29,23 +24,21 @@
         T3CODE_HOME = "/home/tim/.t3";
       };
 
-      path =
-        agentTools
-        ++ (with pkgs; [
-          bash
-          curl
-          diffutils
-          fd
-          gawk
-          git
-          gnutar
-          gzip
-          jq
-          openssh
-          ripgrep
-          which
-          xz
-        ]);
+      path = with pkgs; [
+        bash
+        curl
+        diffutils
+        fd
+        gawk
+        git
+        gnutar
+        gzip
+        jq
+        openssh
+        ripgrep
+        which
+        xz
+      ];
 
       serviceConfig = {
         Type = "simple";
