@@ -118,43 +118,48 @@ This repository uses [`sops-nix`](https://github.com/Mic92/sops-nix) with per-ho
 - **User SSH/Age keys** (`~/.ssh/id_ed25519`) allow admins to edit all secret files.
 
 ## One-Time Setup (Export User Age Key)
+Export your SSH private key to `~/.config/sops/age/keys.txt` so `sops` can use it (leave the prompt empty if your key has no passphrase):
 ```bash
-mkdir -p ~/.config/sops/age
+(
+  umask 077
+  mkdir -p ~/.config/sops/age
+  IFS= read -rsp "SSH key passphrase: " SSH_TO_AGE_PASSPHRASE && echo
+  export SSH_TO_AGE_PASSPHRASE
+  ssh-to-age -private-key -i ~/.ssh/id_ed25519 -o ~/.config/sops/age/keys.txt
+)
 
-TMP_KEY=$(mktemp -p /dev/shm)
-install -m 600 ~/.ssh/id_ed25519 "$TMP_KEY"
-ssh-keygen -p -N "" -f "$TMP_KEY"
-ssh-to-age -private-key -i "$TMP_KEY" -o ~/.config/sops/age/keys.txt
-chmod 600 ~/.config/sops/age/keys.txt
-rm -f "$TMP_KEY"
+# Verify it matches `ssh-to-age < ~/.ssh/id_ed25519.pub`:
+age-keygen -y ~/.config/sops/age/keys.txt
 ```
 
-## Editing & Rotating Keys
+## Adding or Rotating Keys
+1. Derive the public Age key and add it to `.sops.yaml` (add a user key to **all** `creation_rules`; add a host key to its host rule and the default rule):
+   ```bash
+   ssh-to-age < ~/.ssh/id_ed25519.pub
+   ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub
+   ```
+2. Re-encrypt the affected secret files and stage them.
+   > [!IMPORTANT]
+   > `sops updatekeys` must be run on a machine that **already has an authorized key**, since SOPS has to decrypt each file before re-encrypting it for the new key.
+   ```bash
+   # For a single host key change:
+   sops updatekeys secrets/hosts/<hostname>.yaml
+
+   # For a user key change (all secret files):
+   for f in secrets/hosts/*.yaml; do
+     sops updatekeys "$f"
+   done
+
+   git add .sops.yaml secrets/
+   ```
+
+## Editing Secrets
 ```bash
 # Edit a host's secrets:
 sops secrets/hosts/vps.yaml
 
 # Generate a password hash:
 mkpasswd -m yescrypt
-
-# Derive a host or user Age key to add to .sops.yaml:
-ssh-to-age < /etc/ssh/ssh_host_ed25519_key.pub
-ssh-to-age < ~/.ssh/id_ed25519.pub
-
-# After updating .sops.yaml, re-encrypt affected files and stage them:
-sops updatekeys secrets/hosts/<hostname>.yaml
-git add .sops.yaml secrets/
-```
-
-## Using Secrets in NixOS Modules
-Secrets default to `secrets/hosts/<hostname>.yaml`:
-```nix
-sops.secrets."custom-token" = {
-  owner = "tim";
-  group = "users";
-  mode = "0400";
-};
-# Path at runtime: config.sops.secrets."custom-token".path
 ```
 
 # Eduroam
@@ -164,3 +169,24 @@ nix-shell -p "python3.withPackages (ps: with ps; [ dbus-python ])"
 python ./location/eduroamscript
 ```
 In `nmtui`, edit the eduroam connection and enable "Store password for all users" so you aren't prompted on every login.
+
+# T3 Code (Headless)
+
+Headless T3 Code is configured declaratively in [modules/homelab/t3code.nix](modules/homelab/t3code.nix) (enabled via `self.nixosModules.homelab` on `optiplex3000`, customizable with `nixconf.t3code.*`). It enables user lingering, runs `t3 serve` as a `systemd --user` service on `127.0.0.1:3773`, and applies the cgroup `MemoryLow` / `OOMScoreAdjust` protection chain declaratively.
+
+1. **Import & deploy** `self.nixosModules.t3code` on the target host and rebuild (reboot once on a new host so `user@.service` picks up `OOMScoreAdjust=-900`).
+
+2. **Link T3 Connect** over SSH (without creating an imperative unit) and restart the user service:
+   ```bash
+   t3 connect link --headless
+   systemctl --user restart t3code
+   ```
+   > [!NOTE]
+   > Do not run `t3 up`, `t3 service install`, or `t3 service protect` — the user unit and cgroup/OOM protection are already managed declaratively by NixOS in `/etc/systemd/user/t3code.service`.
+
+3. **Verify** the service, agent cgroup scopes, and T3 Connect reachability:
+   ```bash
+   systemctl --user status t3code
+   journalctl --user -u t3code -n 50   # should log "Agent scopes are on"
+   t3 connect status
+   ```
