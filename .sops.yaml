@@ -9,6 +9,7 @@ keys:
   # Users (User SSH keys converted to age)
   - &tim_tower age13w8jk7zmqkys5mmhuhu8gvlp605aa6rx3szh6trlh2lmlv56eagsnh0awq
   - &tim_t480 age1fklmljartxt5rn6jpkclsttmhtyskg8xxzfkncyflxzawlr5vv0qvumj2d
+  - &tim_optiplex3000 age10vtj8fecq5e50s6dg0fm2fjefwpgu3eg0sund3uz0fvwy7r4hpwq6y2x79
 
   # Hosts (Host SSH keys converted to age)
   - &host_tower age1z43cl48ml7f4cg50v6h8zjc6p5kk35358jfqrm6arhn9xacu4avsllrmq3
@@ -24,6 +25,7 @@ creation_rules:
       - age:
           - *tim_tower
           - *tim_t480
+          - *tim_optiplex3000
           - *host_tower
 
   - path_regex: secrets/hosts/t480(\..+)?\.yaml$
@@ -31,6 +33,7 @@ creation_rules:
       - age:
           - *tim_tower
           - *tim_t480
+          - *tim_optiplex3000
           - *host_t480
 
   - path_regex: secrets/hosts/optiplex3000(\..+)?\.yaml$
@@ -38,6 +41,7 @@ creation_rules:
       - age:
           - *tim_tower
           - *tim_t480
+          - *tim_optiplex3000
           - *host_optiplex3000
 
   - path_regex: secrets/hosts/vps(\..+)?\.yaml$
@@ -45,6 +49,7 @@ creation_rules:
       - age:
           - *tim_tower
           - *tim_t480
+          - *tim_optiplex3000
           - *host_vps
 
   - path_regex: secrets/hosts/papa(\..+)?\.yaml$
@@ -52,6 +57,7 @@ creation_rules:
       - age:
           - *tim_tower
           - *tim_t480
+          - *tim_optiplex3000
           # - *host_papa
 
   # Default / Shared secrets (accessible by all users + all hosts)
@@ -60,6 +66,7 @@ creation_rules:
       - age:
           - *tim_tower
           - *tim_t480
+          - *tim_optiplex3000
           - *host_tower
           - *host_t480
           - *host_optiplex3000
