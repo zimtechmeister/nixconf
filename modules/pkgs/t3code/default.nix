@@ -44,6 +44,8 @@
       (pkgs.t3code.override {
         t3code-unwrapped = t3codeUnwrapped;
         t3code-resource-monitor = pkgs.t3code.resourceMonitor;
+        enableCodex = false;
+        enableJujutsu = true;
       }).overrideAttrs (old: let
         patchedBuildCommand =
           builtins.replaceStrings
