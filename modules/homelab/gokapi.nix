@@ -12,5 +12,10 @@
         ServerUrl = "https://gokapi.zechmeister.top/";
       };
     };
+
+    # Upstream's services.gokapi module enables DynamicUser (read-only /) without
+    # WorkingDirectory, while Gokapi's /setup defaults SQLite to a relative path
+    # (e.g. ./data/gokapi.sqlite), causing "mkdir data: read-only file system".
+    systemd.services.gokapi.serviceConfig.WorkingDirectory = "%S/gokapi";
   };
 }

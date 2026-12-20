@@ -11,7 +11,7 @@
     services.immich = {
       enable = true;
       port = 2283;
-      # host = "immich.zechmeister.top";
+      host = "127.0.0.1";
       openFirewall = false;
       # secretsFile = config.sops.secrets."immich-secrets".path;
       settings.server.externalDomain = "https://immich.zechmeister.top";
