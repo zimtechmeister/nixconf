@@ -85,6 +85,13 @@
       "net.ipv4.icmp_echo_ignore_broadcasts" = 1;
     };
 
+    # Disable Tailscale's netfilter rules on the VPS so its ts-input 100.64.0.0/10
+    # anti-spoofing drop does not collide with Pangolin/Gerbil's wg0 subnet
+    # (100.89.128.0/22). NixOS's nftables firewall already governs inbound traffic.
+    services.tailscale.extraSetFlags = [
+      "--netfilter-mode=off"
+    ];
+
     # Static IPv4 + IPv6 networking matching Netcup VPS configuration
     networking = {
       hostName = "vps";
