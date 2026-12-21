@@ -5,6 +5,7 @@
       self.nixosModules.newt
       self.nixosModules.gokapi
       self.nixosModules.immich
+      self.nixosModules.madeira-map
       # self.nixosModules.minecraft-server
 
       # Private (via Tailscale, enabled via base)

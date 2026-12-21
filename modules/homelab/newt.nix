@@ -60,6 +60,25 @@
               ];
             };
           }
+          // lib.optionalAttrs config.services.madeira-map.enable {
+            madeira-map = {
+              name = "madeira-map";
+              mode = "http";
+              full-domain = "madeira.zechmeister.top";
+              ssl = true;
+              enabled = true;
+              auth.sso-enabled = false;
+              targets = [
+                {
+                  method = "http";
+                  hostname = "127.0.0.1";
+                  port = config.services.madeira-map.port;
+                  enabled = true;
+                  priority = 100;
+                }
+              ];
+            };
+          }
           // lib.optionalAttrs (config.services.minecraft-servers.enable or false) {
             minecraft = {
               name = "minecraft";

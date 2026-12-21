@@ -646,6 +646,26 @@
         "type": "github"
       }
     },
+    "madeira-map": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797852192,
+        "narHash": "sha256-sirLvD4UUFccqq1R4ZDVtZrMnoKcidSelY2iq4dLKm4=",
+        "owner": "zimtechmeister",
+        "repo": "madeira-map",
+        "rev": "aef2cb23ca9c373a9c56ce280e46f9911fed6db9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zimtechmeister",
+        "repo": "madeira-map",
+        "type": "github"
+      }
+    },
     "nix-index-database": {
       "inputs": {
         "nixpkgs": [
@@ -821,6 +841,7 @@
         "home-manager": "home-manager",
         "hyprland": "hyprland",
         "import-tree": "import-tree",
+        "madeira-map": "madeira-map",
         "nix-index-database": "nix-index-database",
         "nix-minecraft": "nix-minecraft",
         "nixpkgs": "nixpkgs_2",

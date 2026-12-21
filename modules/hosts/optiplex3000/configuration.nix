@@ -37,6 +37,7 @@
         "newt"
         "immich-server"
         "immich-machine-learning"
+        "madeira-map"
         "nginx"
         "paperless-web"
         "paperless-consumer"
