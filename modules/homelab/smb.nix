@@ -25,10 +25,10 @@
           security = "user";
           "hosts allow" = "100.64.0.0/10 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12 127.0.0.1 localhost";
           "hosts deny" = "0.0.0.0/0";
-          "guest account" = "nobody";
-          "map to guest" = "bad user";
           "server min protocol" = "SMB3";
-          "smb encrypt" = "desired";
+          # Keep session-level encryption optional ("if_required") so anonymous IPC$ share
+          # enumeration in Dolphin/Nautilus doesn't abort before prompting for credentials.
+          "smb encrypt" = "if_required";
           "load printers" = "no";
           printing = "bsd";
           "printcap name" = "/dev/null";
@@ -45,6 +45,7 @@
           "force group" = "users";
           "create mask" = "0664";
           "directory mask" = "0775";
+          "smb encrypt" = "desired";
         };
       };
     };
