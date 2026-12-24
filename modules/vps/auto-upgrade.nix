@@ -12,6 +12,7 @@
     nixos-rebuild = "${config.system.build.nixos-rebuild}/bin/nixos-rebuild";
     curl = "${pkgs.curl}/bin/curl";
     journalctl = "${pkgs.systemd}/bin/journalctl";
+    shutdown = "${config.systemd.package}/bin/shutdown";
     readlink = "${pkgs.coreutils}/bin/readlink";
     tr = "${pkgs.coreutils}/bin/tr";
     hcUrlPath = config.sops.secrets."healthchecks-update-url".path;
@@ -25,10 +26,10 @@
     system.autoUpgrade = {
       enable = true;
       inherit flake;
-      dates = "04:00";
+      dates = "Mon *-*-* 04:00:00";
       randomizedDelaySec = "30min";
       persistent = true;
-      allowReboot = false;
+      allowReboot = true;
     };
 
     # Only upgrade if optiplex3000's private Harmonia cache (over Tailscale) has
@@ -80,10 +81,26 @@
 
         outPath="$(${nix} eval --refresh --raw "${flake}#nixosConfigurations.${config.networking.hostName}.config.system.build.toplevel.outPath")"
         current="$(${readlink} -f /run/current-system)"
+        booted_sig="$(${readlink} -f /run/booted-system/initrd /run/booted-system/kernel /run/booted-system/kernel-modules)"
+        current_sig="$(${readlink} -f /run/current-system/initrd /run/current-system/kernel /run/current-system/kernel-modules)"
 
         if [ "$outPath" = "$current" ]; then
-          echo "System is already up to date ($current)."
-          hc_ping "" "Already up to date ($current)"
+          if [ "$booted_sig" = "$current_sig" ]; then
+            echo "System is already up to date ($current)."
+            hc_ping "" "Already up to date ($current)"
+            exit 0
+          fi
+
+          echo "System $current is already installed but requires reboot (kernel/initrd/modules changed); ensuring boot entry..."
+          ${nixos-rebuild} boot --store-path "$outPath"
+          summary="$(printf 'Already at %s\nRebooting in 1 minute (kernel/initrd/modules updated)\n' "$outPath")"
+          hc_ping "" "$summary"
+          printf '%s' "$summary" | ${notifyBin} \
+            --priority low \
+            --tags arrows_counterclockwise \
+            "[${config.networking.hostName}] Rebooting for pending kernel update" || true
+          echo "Scheduling reboot in 1 minute..."
+          ${shutdown} -r +1
           exit 0
         fi
 
@@ -113,12 +130,20 @@
         echo "Found cached target $outPath on ${cache}; fetching from binary caches..."
         ${nix-store} --add-root "$gc_root" --indirect --realise "$outPath" --option max-jobs 0 --option fallback false
 
-        echo "Activating $outPath..."
-        ${nixos-rebuild} switch --store-path "$outPath"
+        target_sig="$(${readlink} -f "$outPath/initrd" "$outPath/kernel" "$outPath/kernel-modules")"
+        needs_reboot=0
+        if [ "$booted_sig" != "$target_sig" ]; then
+          needs_reboot=1
+        fi
 
-        reboot_note=""
-        if [ "$(${readlink} -f /run/booted-system/kernel)" != "$(${readlink} -f /run/current-system/kernel)" ]; then
-          reboot_note="Reboot required (kernel updated)"
+        if [ "$needs_reboot" = 1 ]; then
+          echo "Kernel/initrd/modules changed; installing boot entry for $outPath..."
+          ${nixos-rebuild} boot --store-path "$outPath"
+          reboot_note="Rebooting in 1 minute (kernel/initrd/modules updated)"
+        else
+          echo "Activating $outPath..."
+          ${nixos-rebuild} switch --store-path "$outPath"
+          reboot_note="Switched live (no reboot needed)"
         fi
 
         summary="$(printf 'From: %s\nTo:   %s\n%s\n' "$current" "$outPath" "$reboot_note")"
@@ -127,6 +152,11 @@
           --priority low \
           --tags white_check_mark \
           "[${config.networking.hostName}] System upgraded" || true
+
+        if [ "$needs_reboot" = 1 ]; then
+          echo "Scheduling reboot in 1 minute..."
+          ${shutdown} -r +1
+        fi
       '';
     };
   };

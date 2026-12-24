@@ -11,6 +11,7 @@
     ssh = "${pkgs.openssh}/bin/ssh";
     curl = "${pkgs.curl}/bin/curl";
     journalctl = "${pkgs.systemd}/bin/journalctl";
+    shutdown = "${config.systemd.package}/bin/shutdown";
     nix = "${config.nix.package.out}/bin/nix";
     nixos-rebuild = "${config.system.build.nixos-rebuild}/bin/nixos-rebuild";
     readlink = "${pkgs.coreutils}/bin/readlink";
@@ -57,8 +58,9 @@
       self.nixosConfigurations.vps.config.system.build.toplevel
     ];
 
-    # Daily flake updater: updates flake.lock, builds and switches optiplex3000 (+ vps closure)
-    # first, and only commits & pushes "nix flake.lock update" if build and switch succeed.
+    # Weekly flake updater: updates flake.lock, builds and activates optiplex3000 (+ vps closure)
+    # first, commits & pushes "nix flake.lock update" on success, and reboots if the kernel,
+    # initrd, or kernel modules changed.
     systemd.services.harmonia-flake-update = {
       description = "Update nixconf flake.lock, build optiplex3000 + vps, and push on success";
       after = ["network-online.target"];
@@ -149,8 +151,10 @@
 
         outPath="$(${nix} eval --raw "''${repo}#nixosConfigurations.''${host}.config.system.build.toplevel.outPath")"
         current="$(${readlink} -f /run/current-system)"
+        booted_sig="$(${readlink} -f /run/booted-system/initrd /run/booted-system/kernel /run/booted-system/kernel-modules)"
+        current_sig="$(${readlink} -f /run/current-system/initrd /run/current-system/kernel /run/current-system/kernel-modules)"
 
-        if [ "$lockChanged" = 0 ] && [ "$outPath" = "$current" ]; then
+        if [ "$lockChanged" = 0 ] && [ "$outPath" = "$current" ] && [ "$booted_sig" = "$current_sig" ]; then
           echo "No flake.lock changes and $host is already up to date ($current)."
           hc_ping "" "Already up to date ($current)"
           exit 0
@@ -158,17 +162,27 @@
 
         echo "Building $host (and vps closure)..."
         built="$(${nix} build --out-link "$result_link" --print-out-paths "''${repo}#nixosConfigurations.''${host}.config.system.build.toplevel")"
+        built_sig="$(${readlink} -f "$built/initrd" "$built/kernel" "$built/kernel-modules")"
 
-        switched="no"
-        if [ "$built" != "$current" ]; then
+        needs_reboot=0
+        if [ "$booted_sig" != "$built_sig" ]; then
+          needs_reboot=1
+        fi
+
+        action="none"
+        if [ "$needs_reboot" = 1 ]; then
+          echo "Kernel/initrd/modules changed; installing boot entry for $built..."
+          ${nixos-rebuild} boot --store-path "$built"
+          action="boot (rebooting in 1m)"
+        elif [ "$built" != "$current" ]; then
           echo "Switching $host to $built..."
           ${nixos-rebuild} switch --store-path "$built"
-          switched="yes"
+          action="switch"
         fi
 
         pushed="no"
         if [ "$lockChanged" = 1 ]; then
-          echo "Build and switch succeeded; committing and pushing flake.lock..."
+          echo "Build and activation succeeded; committing and pushing flake.lock..."
           ${git} -C "$repo" add flake.lock
           ${git} -C "$repo" \
             -c user.name="$host" \
@@ -178,20 +192,25 @@
           pushed="yes"
         fi
 
-        summary="$(printf 'Built: %s\nSwitched: %s\nflake.lock pushed: %s\n' "$built" "$switched" "$pushed")"
+        summary="$(printf 'Built: %s\nAction: %s\nflake.lock pushed: %s\n' "$built" "$action" "$pushed")"
         hc_ping "" "$summary"
         printf '%s' "$summary" | ${notifyBin} \
           --priority low \
           --tags white_check_mark \
           "[$host] Flake updated" || true
+
+        if [ "$needs_reboot" = 1 ]; then
+          echo "Scheduling reboot in 1 minute..."
+          ${shutdown} -r +1
+        fi
       '';
     };
 
     systemd.timers.harmonia-flake-update = {
-      description = "Daily nixconf flake update and cache build";
+      description = "Weekly nixconf flake update and cache build";
       wantedBy = ["timers.target"];
       timerConfig = {
-        OnCalendar = "02:00";
+        OnCalendar = "Mon *-*-* 02:00:00";
         RandomizedDelaySec = "15min";
         Persistent = true;
       };
