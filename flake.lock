@@ -653,11 +653,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797930592,
-        "narHash": "sha256-ObLL1CEPNvgMXA9gk3oSh4C+KcaALMunRaypIFN2OW8=",
+        "lastModified": 1798071651,
+        "narHash": "sha256-rJ05EN1BidyjPpKjS2OrWvGk0ppOrzV56Mr7QwaWhsI=",
         "owner": "zimtechmeister",
         "repo": "madeira-map",
-        "rev": "2ac5489889f6a7b0601d89bcd6c66fd29eced117",
+        "rev": "71c1075b97deb637f4e65c9ff98fb33bc7ae671c",
         "type": "github"
       },
       "original": {
