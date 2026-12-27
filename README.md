@@ -190,3 +190,27 @@ Headless T3 Code is configured declaratively in [modules/homelab/t3code.nix](mod
    journalctl --user -u t3code -n 50   # should log "Agent scopes are on"
    t3 connect status
    ```
+
+# Automated Nightly Updates & Local CI
+
+`optiplex3000` acts as both the Harmonia binary cache and the local CI engine (configured in [modules/homelab/harmonia.nix](modules/homelab/harmonia.nix), customizable via `nixconf.flakeUpdater.*`):
+
+- **Nightly flake check (`nixconf-flake-update.timer`, daily 02:30)**: updates `flake.lock`, runs `nix run .#ci-verify` across all active hosts (`optiplex3000`, `vps`, `t480`, `tower`), custom packages, formatting, and workaround checks.
+  - **Green**: commits & pushes `flake.lock` to `master`, publishes a green `optiplex3000/ci` GitHub commit status, and warms Harmonia for all hosts.
+  - **Red**: leaves `master` untouched, saves the failing `flake.lock` and logs under `/var/lib/harmonia-updater/last-failure/`, and starts an isolated worktree T3 Code thread on `optiplex3000` to fix the failure, verify green, and open a PR (deduped if an open `fix/flake-update-*` PR already exists).
+  - **Workaround cleanup**: checks tracked upstream GitHub issues/PRs in [WORKAROUNDS.md](WORKAROUNDS.md) and starts a cleanup T3 thread when an upstream issue/PR closes.
+- **Nightly deployment (`harmonia-deploy.timer`, daily 03:15)**: pulls `master` (no separate `flake.lock` update), builds/activates `optiplex3000` (rebooting if kernel/initrd/modules changed), and keeps the `vps` closure cached for nightly 04:00 `vps-auto-upgrade`.
+
+## Manual Verification Commands
+```bash
+# Run full local CI suite (fmt, workarounds lint, 4 active hosts, custom packages):
+nix run .#ci-verify
+
+# Verify clean HEAD and publish green/red optiplex3000/ci commit status on GitHub:
+nix run .#ci-verify -- --publish-status
+
+# Lint inline # WORKAROUND(...) headers against WORKAROUNDS.md / check upstream GitHub status:
+nix run .#check-workarounds -- --lint
+nix run .#check-workarounds -- --check-upstream
+```
+

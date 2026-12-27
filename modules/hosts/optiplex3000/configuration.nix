@@ -33,7 +33,7 @@
         "beszel-agent"
         "gokapi"
         "harmonia"
-        "harmonia-flake-update"
+        "harmonia-deploy"
         "newt"
         "immich-server"
         "immich-machine-learning"

@@ -26,7 +26,7 @@
     system.autoUpgrade = {
       enable = true;
       inherit flake;
-      dates = "Mon *-*-* 04:00:00";
+      dates = "*-*-* 04:00:00";
       randomizedDelaySec = "30min";
       persistent = true;
       allowReboot = true;
@@ -95,10 +95,6 @@
           ${nixos-rebuild} boot --store-path "$outPath"
           summary="$(printf 'Already at %s\nRebooting in 1 minute (kernel/initrd/modules updated)\n' "$outPath")"
           hc_ping "" "$summary"
-          printf '%s' "$summary" | ${notifyBin} \
-            --priority low \
-            --tags arrows_counterclockwise \
-            "[${config.networking.hostName}] Rebooting for pending kernel update" || true
           echo "Scheduling reboot in 1 minute..."
           ${shutdown} -r +1
           exit 0
@@ -148,10 +144,6 @@
 
         summary="$(printf 'From: %s\nTo:   %s\n%s\n' "$current" "$outPath" "$reboot_note")"
         hc_ping "" "$summary"
-        printf '%s' "$summary" | ${notifyBin} \
-          --priority low \
-          --tags white_check_mark \
-          "[${config.networking.hostName}] System upgraded" || true
 
         if [ "$needs_reboot" = 1 ]; then
           echo "Scheduling reboot in 1 minute..."
