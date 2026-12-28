@@ -50,15 +50,21 @@
     };
   };
 
+  cursor = {
+    name = "phinger-cursors-dark";
+    package = ["phinger-cursors"];
+    size = 24;
+  };
+
   colorsNoHash = builtins.mapAttrs (_: lib.removePrefix "#") colors;
 in {
   flake = {
     theme = {
-      inherit colors fonts;
+      inherit colors fonts cursor;
     };
     themeNoHash = {
       colors = colorsNoHash;
-      inherit fonts;
+      inherit fonts cursor;
     };
   };
 

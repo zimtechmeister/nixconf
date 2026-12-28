@@ -11,14 +11,14 @@
     imports = [
       self.nixosModules.audio
       self.nixosModules.fonts
-      self.nixosModules.home-manager
+      self.nixosModules.hjem
       self.nixosModules.keyring
       self.nixosModules.localsend
       self.nixosModules.mime
       self.nixosModules.desktop-packages
       self.nixosModules.printing
       self.nixosModules.smb-client
-      self.nixosModules.stylix
+      self.nixosModules.theme
       inputs.noctalia.nixosModules.default
     ];
 

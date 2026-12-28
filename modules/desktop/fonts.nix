@@ -1,6 +1,14 @@
-{
+{self, ...}: {
   flake.nixosModules.fonts = {pkgs, ...}: {
-    fonts.fontconfig.enable = true;
+    fonts.fontconfig = {
+      enable = true;
+      defaultFonts = {
+        monospace = [self.theme.fonts.monospace.name];
+        sansSerif = [self.theme.fonts.sansSerif.name];
+        serif = [self.theme.fonts.serif.name];
+        emoji = [self.theme.fonts.emoji.name];
+      };
+    };
     fonts.packages = with pkgs; [
       nerd-fonts.symbols-only
       maple-mono.NF
