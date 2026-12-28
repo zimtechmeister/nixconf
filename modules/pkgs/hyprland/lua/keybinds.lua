@@ -91,7 +91,7 @@ end
 
 hl.bind("SUPER + Return", hl.dsp.exec_cmd(nix.ghostty .. " +new-window"))
 
-hl.bind("SUPER + S", hl.dsp.exec_cmd(nix.noctalia .. " msg screenshot-fullscreen"))
+hl.bind("SUPER + S", hl.dsp.exec_cmd(nix.hyprscreenshot .. " --notify"))
 
 hl.bind("SUPER + Space", hl.dsp.exec_cmd(nix.vicinae .. " toggle"))
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd(nix.vicinae .. " vicinae://launch/clipboard/history"), { description = "Clipboard history" })

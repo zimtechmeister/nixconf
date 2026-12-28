@@ -47,6 +47,7 @@
       noctalia = "${lib.getExe noctalia}",
       vicinae = "${lib.getExe vicinae}",
       ghostty = "${lib.getExe ghostty}",
+      hyprscreenshot = "${lib.getExe pkgs.hyprscreenshot}",
     }
   '';
   luaConfig = lib.fileset.toSource {

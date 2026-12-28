@@ -24,6 +24,7 @@
 
     environment.systemPackages = with pkgs; [
       hyprpicker
+      hyprscreenshot
       nwg-displays
 
       self.packages.${pkgs.stdenv.hostPlatform.system}.vicinae
