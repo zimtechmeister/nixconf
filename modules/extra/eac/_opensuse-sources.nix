@@ -4,7 +4,7 @@
 # Tumbleweed's live repo rotates fast, so every package is fetched from the dated
 # snapshot under /history first and the live repo second.
 let
-  snapshot = "20261130";
+  snapshot = "20261226";
   mirrors = file: [
     "https://download.opensuse.org/history/${snapshot}/tumbleweed/repo/oss/${file}"
     "https://download.opensuse.org/tumbleweed/repo/oss/${file}"
@@ -13,12 +13,12 @@ in {
   inherit snapshot;
 
   kernel = {
-    version = "7.3.6";
-    modDirVersion = "7.3.6-2-default";
-    configFile = ./kernel-7.3.6-2-default.config;
+    version = "7.3.10";
+    modDirVersion = "7.3.10-1-default";
+    configFile = ./kernel-7.3.10-1-default.config;
     rpm = {
-      urls = mirrors "x86_64/kernel-default-7.3.6-2.1.x86_64.rpm";
-      hash = "sha256-vRMzzyzBsc+lbHci1zzJV/CkWyxFI21D81bRz0jJggs=";
+      urls = mirrors "x86_64/kernel-default-7.3.10-1.1.x86_64.rpm";
+      hash = "sha512-79y2FqXkPV+rXKVcdemXHkYdIQd7Xvepuyomk0vi1iV8b71xuNKCCFa7Grs0w5d/oN83YouocAumOICXTFevAA==";
     };
   };
 
@@ -26,20 +26,20 @@ in {
   kmps = {
     bcachefs = {
       version = "1.39.7";
-      urls = mirrors "x86_64/bcachefs-kmp-default-1.39.7_k7.3.6_2-1.3.x86_64.rpm";
-      hash = "sha256-TbGtrqSGcukxm83gjTb7OrbPkS6VsxpdDEW683cFu3g=";
+      urls = mirrors "x86_64/bcachefs-kmp-default-1.39.7_k7.3.10_1-1.8.x86_64.rpm";
+      hash = "sha512-dbw05Q6Dk2umHa7OGlLQ9LvWeFcfGWOSSuZwAiwfr86QckwLDgETjdpIkMznBISB5Zh0VY8tJy9nOPPRyguJcw==";
     };
   };
 
   systemd-boot = {
     version = "262.2";
-    urls = mirrors "x86_64/systemd-boot-262.2-1.1.x86_64.rpm";
-    hash = "sha256-F6vccWNWIgQv2NtSSXL2o+eEGJynFUG05Ib+3+nmyU4=";
+    urls = mirrors "x86_64/systemd-boot-262.2-2.2.x86_64.rpm";
+    hash = "sha512-xXTfGHEBLQJgv1jkUejID4EPjpIgOxJ4CxPTDajm6Avb8UHbAKvnv9DwjEh9nsXFxTeIA1JnBDdu3jINaqVIWw==";
   };
 
   # Only used to extract the openSUSE Secure Boot CA certificate.
   shim = {
-    urls = mirrors "x86_64/shim-16.1-4.2.x86_64.rpm";
-    hash = "sha256-MzjEV2ecSBuI6AcM5yF9ns49SjWQy0Sk51z9ogOBuVw=";
+    urls = mirrors "x86_64/shim-16.1-4.3.x86_64.rpm";
+    hash = "sha512-VmJYdqXSRHn6JO9R6Ni62MGoEHe1uheSdIbiVAo1MjHyDaBlIg5FZZlzVtGy1APyZg/YzHFAME2suqmT7VtBpw==";
   };
 }
