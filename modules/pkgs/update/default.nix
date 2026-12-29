@@ -11,11 +11,12 @@
         git
         nix
         nix-update
+        tack
       ];
       text = ''
         repo_root=$(git rev-parse --show-toplevel)
         cd "$repo_root"
-        nix flake update
+        tack update
         nix-update --flake helium
       '';
     };
@@ -24,7 +25,7 @@
     apps.update = {
       type = "app";
       program = lib.getExe self'.packages.update;
-      meta.description = "Update flake inputs and pinned packages";
+      meta.description = "Update tack pins and pinned packages";
     };
   };
 }

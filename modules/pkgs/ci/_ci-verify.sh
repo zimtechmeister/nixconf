@@ -221,7 +221,7 @@ run_step() {
 
 # 1. Formatting check
 if [ "$check_fmt" = 1 ]; then
-  run_step "fmt" alejandra --check "$repo"
+  run_step "fmt" alejandra --exclude "${repo}/.tack" --check "$repo"
 fi
 
 # 2. Workarounds lint check

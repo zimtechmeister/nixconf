@@ -2,6 +2,7 @@
 
 ## Repository Structure
 
+- **Input pinning**: [`tack`](https://github.com/manic-systems/tack) (`.tack/pins.toml` and `.tack/pins.lock.json`), consumed by [`flake.nix`](flake.nix) via `import ./.tack`. Update pins with `tack update`; apply unmerged PR patches with `tack patch add <pin> <pr-url>` or `patches = [...]` in `.tack/pins.toml`.
 - **Flake framework**: `flake-parts` with `import-tree ./modules` ([`flake.nix`](flake.nix)).
   - Every `.nix` file under `modules/` is auto-imported unless its filename starts with `_` (e.g. `_wrapper.nix`, `_package.nix`).
 - **Formatter**: `alejandra` (`nix fmt -- .`). Always format modified `.nix` files before committing.
@@ -35,10 +36,11 @@ This repository uses `optiplex3000` (not GitHub Actions) as its CI/build engine 
 
 ## Temporary Workaround Policy
 
-When fixing a `flake.lock` update failure:
+When fixing a `tack` pins update failure:
 
 1. **Prefer permanent fixes first**: adapt to renamed/deprecated NixOS or Home Manager options, update custom wrappers, or fix stale assertions cleanly.
-2. **If an upstream regression requires a temporary workaround** (e.g. `overrideAttrs`, `override`, custom patch, `mkForce` hack, or pinned dependency):
+2. **Prefer an upstream fix PR via `tack` before writing a Nix override**: if an open upstream PR already fixes the regression in a pin (e.g. a `nixpkgs` module/leaf package or a smaller pin like `hyprland`, `noctalia`, `hjem`, `sops-nix`, `disko`), apply it with `tack patch add <pin> <pr-url>` (avoid patching `nixpkgs` if the PR touches core packages and triggers massive rebuilds). `tack update` automatically removes PR patches once merged upstream, so no `WORKAROUNDS.md` entry is needed — just note it in the PR description.
+3. **If a Nix-side temporary workaround is required** (e.g. `overrideAttrs`, `override`, custom patch, `mkForce` hack, or pinned dependency):
    - Add a structured inline `# WORKAROUND(<id>):` comment block directly above the workaround:
      ```nix
      # WORKAROUND(<id>): <brief summary of the failure and workaround>
@@ -50,4 +52,4 @@ When fixing a `flake.lock` update failure:
    - Add a Nix version guard (`lib.warnIf (lib.versionAtLeast ...)` or `assert lib.assertMsg`) when the workaround targets a specific broken version.
    - Add a matching row to [`WORKAROUNDS.md`](WORKAROUNDS.md) with the exact same `<id>`.
    - Highlight the temporary workaround in the PR description under a `## Temporary Workarounds` section.
-3. **Verify sync**: run `nix run .#check-workarounds -- --lint`.
+4. **Verify sync**: run `nix run .#check-workarounds -- --lint`.

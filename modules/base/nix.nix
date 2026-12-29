@@ -46,6 +46,7 @@
         enableFishIntegration = true;
       };
       nix-index-database.comma.enable = true;
+      tack.enable = true;
       nh = {
         enable = true;
         flake = "/home/tim/nixconf";

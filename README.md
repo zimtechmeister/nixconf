@@ -96,8 +96,10 @@ ssh -t tim@<target-ip> "sudo nixos-rebuild switch --flake github:zimtechmeister/
 ```
 
 ## Update Inputs & Pinned Packages
+Inputs are managed with [`tack`](https://github.com/manic-systems/tack) in [`.tack/pins.toml`](.tack/pins.toml) (locked in [`.tack/pins.lock.json`](.tack/pins.lock.json)), which supports following unmerged GitHub/GitLab PR patches declaratively (e.g. `tack patch add <pin> <pr-url>` or `patches = [...]` in `.tack/pins.toml`, automatically dropped on `tack update` once merged upstream).
+
 ```bash
-nix flake update
+tack update
 nix run nixpkgs#nix-update -- --flake helium
 
 # Both together:
@@ -195,11 +197,11 @@ Headless T3 Code is configured declaratively in [modules/homelab/t3code.nix](mod
 
 `optiplex3000` acts as both the Harmonia binary cache and the local CI engine (configured in [modules/homelab/harmonia.nix](modules/homelab/harmonia.nix), customizable via `nixconf.flakeUpdater.*`):
 
-- **Nightly flake check (`nixconf-flake-update.timer`, daily 02:30)**: updates `flake.lock`, runs `nix run .#ci-verify` across all active hosts (`optiplex3000`, `vps`, `t480`, `tower`), custom packages, formatting, and workaround checks.
-  - **Green**: commits & pushes `flake.lock` to `master`, publishes a green `optiplex3000/ci` GitHub commit status, and warms Harmonia for all hosts.
-  - **Red**: leaves `master` untouched, saves the failing `flake.lock` and logs under `/var/lib/harmonia-updater/last-failure/`, and starts an isolated worktree T3 Code thread on `optiplex3000` to fix the failure, verify green, and open a PR (deduped if an open `fix/flake-update-*` PR already exists).
+- **Nightly pins check (`nixconf-flake-update.timer`, daily 02:30)**: runs `tack update`, runs `nix run .#ci-verify` across all active hosts (`optiplex3000`, `vps`, `t480`, `tower`), custom packages, formatting, and workaround checks.
+  - **Green**: commits & pushes `.tack/` to `master`, publishes a green `optiplex3000/ci` GitHub commit status, and warms Harmonia for all hosts.
+  - **Red**: leaves `master` untouched, saves the failing `.tack/` and logs under `/var/lib/harmonia-updater/last-failure/`, and starts an isolated worktree T3 Code thread on `optiplex3000` to fix the failure, verify green, and open a PR (deduped if an open `fix/flake-update-*` PR already exists).
   - **Workaround cleanup**: checks tracked upstream GitHub issues/PRs in [WORKAROUNDS.md](WORKAROUNDS.md) and starts a cleanup T3 thread when an upstream issue/PR closes.
-- **Nightly deployment (`harmonia-deploy.timer`, daily 03:15)**: pulls `master` (no separate `flake.lock` update), builds/activates `optiplex3000` (rebooting if kernel/initrd/modules changed), and keeps the `vps` closure cached for nightly 04:00 `vps-auto-upgrade`.
+- **Nightly deployment (`harmonia-deploy.timer`, daily 03:15)**: pulls `master` (no separate pin update), builds/activates `optiplex3000` (rebooting if kernel/initrd/modules changed), and keeps the `vps` closure cached for nightly 04:00 `vps-auto-upgrade`.
 
 ## Manual Verification Commands
 ```bash
