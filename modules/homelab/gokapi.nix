@@ -13,9 +13,10 @@
       };
     };
 
-    # Upstream's services.gokapi module enables DynamicUser (read-only /) without
-    # WorkingDirectory, while Gokapi's /setup defaults SQLite to a relative path
-    # (e.g. ./data/gokapi.sqlite), causing "mkdir data: read-only file system".
+    # WORKAROUND(gokapi-working-directory): Set WorkingDirectory=%S/gokapi so Gokapi's relative SQLite path works under DynamicUser
+    # Upstream: none — upstream nixpkgs services.gokapi enables DynamicUser without WorkingDirectory
+    # Added: 2026-12-29
+    # Remove when: Upstream nixpkgs services.gokapi sets WorkingDirectory or configures an absolute SQLite path by default
     systemd.services.gokapi.serviceConfig.WorkingDirectory = "%S/gokapi";
   };
 }

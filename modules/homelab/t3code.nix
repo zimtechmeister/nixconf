@@ -110,7 +110,7 @@
         serviceConfig = {
           Type = "simple";
           WorkingDirectory = "%h";
-          ExecStart = "${lib.getExe' t3code "t3"} serve --host ${cfg.host} --port ${toString cfg.port}";
+          ExecStart = "${lib.getExe' t3code "t3"} serve --host ${lib.escapeShellArg cfg.host} --port ${toString cfg.port}";
           KillMode = "mixed";
           TimeoutStopSec = 90;
           OOMPolicy = "continue";

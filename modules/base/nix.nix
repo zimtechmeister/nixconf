@@ -29,7 +29,11 @@
       })
     ];
 
-  flake.nixosModules.nix = {config, ...}: {
+  flake.nixosModules.nix = {
+    config,
+    lib,
+    ...
+  }: {
     imports = [
       self.nixosModules.nix-signing-trust
       inputs.nix-index-database.nixosModules.default
@@ -49,7 +53,7 @@
       tack.enable = true;
       nh = {
         enable = true;
-        flake = "/home/tim/nixconf";
+        flake = lib.mkDefault "/home/tim/nixconf";
         # Keep at least 2 generations (current + 1 rollback) even if older than 3 days.
         clean = {
           enable = true;

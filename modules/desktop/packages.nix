@@ -1,21 +1,21 @@
 {self, ...}: {
-  flake.nixosModules.desktop-packages = {pkgs, ...}: {
+  flake.nixosModules.desktop-packages = {pkgs, ...}: let
+    sysPkgs = self.packages.${pkgs.stdenv.hostPlatform.system};
+  in {
     environment.systemPackages = with pkgs; [
       wl-kbptr
       wl-clipboard
       cliphist
       wev
 
-      texliveMedium
-
-      self.packages.${pkgs.stdenv.hostPlatform.system}.ghostty
+      sysPkgs.ghostty
 
       pulsemixer
       pavucontrol
       easyeffects
       pipewire.jack
 
-      self.packages.${pkgs.stdenv.hostPlatform.system}.helium
+      sysPkgs.helium
       firefox
 
       discord

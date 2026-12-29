@@ -163,39 +163,6 @@ local highlights = {
     ["@lsp.type.variable"] = { link = "@variable" },
 }
 
-local lualine_theme = {
-    normal = {
-        a = { bg = COLORSCHEME.blue, fg = COLORSCHEME.bg, gui = 'bold' },
-        b = { bg = COLORSCHEME.lightgray, fg = COLORSCHEME.fg },
-        c = { bg = COLORSCHEME.lightgray, fg = COLORSCHEME.fg },
-    },
-    insert = {
-        a = { bg = COLORSCHEME.green, fg = COLORSCHEME.bg, gui = 'bold' },
-        b = { bg = COLORSCHEME.lightgray, fg = COLORSCHEME.fg },
-        c = { bg = COLORSCHEME.lightgray, fg = COLORSCHEME.fg },
-    },
-    visual = {
-        a = { bg = COLORSCHEME.yellow, fg = COLORSCHEME.bg, gui = 'bold' },
-        b = { bg = COLORSCHEME.lightgray, fg = COLORSCHEME.fg },
-        c = { bg = COLORSCHEME.lightgray, fg = COLORSCHEME.fg },
-    },
-    replace = {
-        a = { bg = COLORSCHEME.red, fg = COLORSCHEME.bg, gui = 'bold' },
-        b = { bg = COLORSCHEME.lightgray, fg = COLORSCHEME.fg },
-        c = { bg = COLORSCHEME.bg, fg = COLORSCHEME.fg },
-    },
-    command = {
-        a = { bg = COLORSCHEME.magenta, fg = COLORSCHEME.bg, gui = 'bold' },
-        b = { bg = COLORSCHEME.lightgray, fg = COLORSCHEME.fg },
-        c = { bg = COLORSCHEME.lightgray, fg = COLORSCHEME.fg },
-    },
-    inactive = {
-        a = { bg = COLORSCHEME.bg, fg = COLORSCHEME.gray, gui = 'bold' },
-        b = { bg = COLORSCHEME.bg, fg = COLORSCHEME.gray },
-        c = { bg = COLORSCHEME.bg, fg = COLORSCHEME.gray },
-    },
-}
-
 local function apply_highlights()
     vim.cmd("hi clear")
     if vim.fn.exists("syntax_on") == 1 then

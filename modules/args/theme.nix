@@ -1,8 +1,4 @@
-{
-  inputs,
-  lib,
-  ...
-}: let
+{lib, ...}: let
   # more themes can be found at https://github.com/tinted-theming/schemes
   colors = {
     base00 = "#282828";
@@ -57,18 +53,19 @@
   };
 
   colorsNoHash = builtins.mapAttrs (_: lib.removePrefix "#") colors;
+  themeNoHash = {
+    colors = colorsNoHash;
+    inherit fonts cursor;
+  };
 in {
   flake = {
     theme = {
       inherit colors fonts cursor;
     };
-    themeNoHash = {
-      colors = colorsNoHash;
-      inherit fonts cursor;
-    };
+    inherit themeNoHash;
   };
 
   perSystem = {...}: {
-    _module.args.theme = inputs.self.themeNoHash;
+    _module.args.theme = themeNoHash;
   };
 }

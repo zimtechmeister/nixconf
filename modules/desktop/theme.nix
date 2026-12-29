@@ -16,6 +16,10 @@
     rgb = name: hexToRgb colors.${name};
 
     fontSize = 12;
+    gtkTheme = "adw-gtk3-dark";
+    iconTheme = "Adwaita";
+    sansFont = "${fonts.sansSerif.name} ${toString fontSize}";
+    qtFont = name: "${name},${toString fontSize},-1,5,400,0,0,0,0,0,0,0,0,0,0,1";
 
     gtkCss = ''
       @define-color accent_color ${c "base16"};
@@ -81,85 +85,59 @@
     gtkSettingsIni = ''
       [Settings]
       gtk-application-prefer-dark-theme=true
-      gtk-theme-name=adw-gtk3-dark
-      gtk-icon-theme-name=Adwaita
+      gtk-theme-name=${gtkTheme}
+      gtk-icon-theme-name=${iconTheme}
       gtk-cursor-theme-name=${cursor.name}
       gtk-cursor-theme-size=${toString cursor.size}
-      gtk-font-name=${fonts.sansSerif.name} ${toString fontSize}
+      gtk-font-name=${sansFont}
     '';
 
     # QPalette::ColorRole order (0..20) for qt5ct / qt6ct
+    mkPalette = {
+      windowText ? "base05",
+      text ? "base05",
+      buttonText ? "base05",
+      highlight ? "base0D",
+      highlightedText ? "base06",
+    }:
+      lib.concatStringsSep ", " [
+        (argb "ff" windowText) # WindowText
+        (argb "ff" "base01") # Button
+        (argb "ff" "base03") # Light
+        (argb "ff" "base02") # Midlight
+        (argb "ff" "base11") # Dark
+        (argb "ff" "base02") # Mid
+        (argb "ff" text) # Text
+        (argb "ff" "base06") # BrightText
+        (argb "ff" buttonText) # ButtonText
+        (argb "ff" "base00") # Base
+        (argb "ff" "base00") # Window
+        (argb "ff" "base11") # Shadow
+        (argb "ff" highlight) # Highlight
+        (argb "ff" highlightedText) # HighlightedText
+        (argb "ff" "base16") # Link
+        (argb "ff" "base17") # LinkVisited
+        (argb "ff" "base01") # AlternateBase
+        (argb "ff" "base00") # NoRole
+        (argb "ff" "base01") # ToolTipBase
+        (argb "ff" "base05") # ToolTipText
+        (argb "80" "base04") # PlaceholderText
+      ];
+
     qtColorScheme = pkgs.writeText "nix-qt.conf" ''
       [ColorScheme]
-      active_colors=${lib.concatStringsSep ", " [
-        (argb "ff" "base05") # WindowText
-        (argb "ff" "base01") # Button
-        (argb "ff" "base03") # Light
-        (argb "ff" "base02") # Midlight
-        (argb "ff" "base11") # Dark
-        (argb "ff" "base02") # Mid
-        (argb "ff" "base05") # Text
-        (argb "ff" "base06") # BrightText
-        (argb "ff" "base05") # ButtonText
-        (argb "ff" "base00") # Base
-        (argb "ff" "base00") # Window
-        (argb "ff" "base11") # Shadow
-        (argb "ff" "base0D") # Highlight
-        (argb "ff" "base06") # HighlightedText
-        (argb "ff" "base16") # Link
-        (argb "ff" "base17") # LinkVisited
-        (argb "ff" "base01") # AlternateBase
-        (argb "ff" "base00") # NoRole
-        (argb "ff" "base01") # ToolTipBase
-        (argb "ff" "base05") # ToolTipText
-        (argb "80" "base04") # PlaceholderText
-      ]}
-      disabled_colors=${lib.concatStringsSep ", " [
-        (argb "ff" "base04") # WindowText
-        (argb "ff" "base01") # Button
-        (argb "ff" "base03") # Light
-        (argb "ff" "base02") # Midlight
-        (argb "ff" "base11") # Dark
-        (argb "ff" "base02") # Mid
-        (argb "ff" "base04") # Text
-        (argb "ff" "base06") # BrightText
-        (argb "ff" "base04") # ButtonText
-        (argb "ff" "base00") # Base
-        (argb "ff" "base00") # Window
-        (argb "ff" "base11") # Shadow
-        (argb "ff" "base02") # Highlight
-        (argb "ff" "base04") # HighlightedText
-        (argb "ff" "base16") # Link
-        (argb "ff" "base17") # LinkVisited
-        (argb "ff" "base01") # AlternateBase
-        (argb "ff" "base00") # NoRole
-        (argb "ff" "base01") # ToolTipBase
-        (argb "ff" "base05") # ToolTipText
-        (argb "80" "base04") # PlaceholderText
-      ]}
-      inactive_colors=${lib.concatStringsSep ", " [
-        (argb "ff" "base05") # WindowText
-        (argb "ff" "base01") # Button
-        (argb "ff" "base03") # Light
-        (argb "ff" "base02") # Midlight
-        (argb "ff" "base11") # Dark
-        (argb "ff" "base02") # Mid
-        (argb "ff" "base05") # Text
-        (argb "ff" "base06") # BrightText
-        (argb "ff" "base05") # ButtonText
-        (argb "ff" "base00") # Base
-        (argb "ff" "base00") # Window
-        (argb "ff" "base11") # Shadow
-        (argb "ff" "base02") # Highlight
-        (argb "ff" "base05") # HighlightedText
-        (argb "ff" "base16") # Link
-        (argb "ff" "base17") # LinkVisited
-        (argb "ff" "base01") # AlternateBase
-        (argb "ff" "base00") # NoRole
-        (argb "ff" "base01") # ToolTipBase
-        (argb "ff" "base05") # ToolTipText
-        (argb "80" "base04") # PlaceholderText
-      ]}
+      active_colors=${mkPalette {}}
+      disabled_colors=${mkPalette {
+        windowText = "base04";
+        text = "base04";
+        buttonText = "base04";
+        highlight = "base02";
+        highlightedText = "base04";
+      }}
+      inactive_colors=${mkPalette {
+        highlight = "base02";
+        highlightedText = "base05";
+      }}
     '';
 
     qtctConf = ''
@@ -171,8 +149,32 @@
       style=Breeze
 
       [Fonts]
-      fixed="${fonts.monospace.name},${toString fontSize},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-      general="${fonts.sansSerif.name},${toString fontSize},-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+      fixed="${qtFont fonts.monospace.name}"
+      general="${qtFont fonts.sansSerif.name}"
+    '';
+
+    mkKdeColorSection = section: {
+      bgAlt,
+      bgNormal,
+      decFocus ? "base0D",
+      fgActive ? "base16",
+      fgInactive ? "base04",
+      fgLink ? "base16",
+      fgNormal ? "base05",
+    }: ''
+      [Colors:${section}]
+      BackgroundAlternate=${rgb bgAlt}
+      BackgroundNormal=${rgb bgNormal}
+      DecorationFocus=${rgb decFocus}
+      DecorationHover=${rgb "base16"}
+      ForegroundActive=${rgb fgActive}
+      ForegroundInactive=${rgb fgInactive}
+      ForegroundLink=${rgb fgLink}
+      ForegroundNegative=${rgb "base12"}
+      ForegroundNeutral=${rgb "base13"}
+      ForegroundNormal=${rgb fgNormal}
+      ForegroundPositive=${rgb "base14"}
+      ForegroundVisited=${rgb "base17"}
     '';
 
     # KDE Frameworks apps (e.g. Dolphin) read KColorScheme colors from kdeglobals
@@ -180,8 +182,8 @@
       [General]
       ColorScheme=NixTheme
       Name=NixTheme
-      fixed=${fonts.monospace.name},${toString fontSize},-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-      font=${fonts.sansSerif.name},${toString fontSize},-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+      fixed=${qtFont fonts.monospace.name}
+      font=${qtFont fonts.sansSerif.name}
 
       [Icons]
       Theme=breeze-dark
@@ -189,104 +191,39 @@
       [KDE]
       widgetStyle=Breeze
 
-      [Colors:Window]
-      BackgroundAlternate=${rgb "base01"}
-      BackgroundNormal=${rgb "base00"}
-      DecorationFocus=${rgb "base0D"}
-      DecorationHover=${rgb "base16"}
-      ForegroundActive=${rgb "base16"}
-      ForegroundInactive=${rgb "base04"}
-      ForegroundLink=${rgb "base16"}
-      ForegroundNegative=${rgb "base12"}
-      ForegroundNeutral=${rgb "base13"}
-      ForegroundNormal=${rgb "base05"}
-      ForegroundPositive=${rgb "base14"}
-      ForegroundVisited=${rgb "base17"}
-
-      [Colors:View]
-      BackgroundAlternate=${rgb "base01"}
-      BackgroundNormal=${rgb "base00"}
-      DecorationFocus=${rgb "base0D"}
-      DecorationHover=${rgb "base16"}
-      ForegroundActive=${rgb "base16"}
-      ForegroundInactive=${rgb "base04"}
-      ForegroundLink=${rgb "base16"}
-      ForegroundNegative=${rgb "base12"}
-      ForegroundNeutral=${rgb "base13"}
-      ForegroundNormal=${rgb "base05"}
-      ForegroundPositive=${rgb "base14"}
-      ForegroundVisited=${rgb "base17"}
-
-      [Colors:Button]
-      BackgroundAlternate=${rgb "base02"}
-      BackgroundNormal=${rgb "base01"}
-      DecorationFocus=${rgb "base0D"}
-      DecorationHover=${rgb "base16"}
-      ForegroundActive=${rgb "base16"}
-      ForegroundInactive=${rgb "base04"}
-      ForegroundLink=${rgb "base16"}
-      ForegroundNegative=${rgb "base12"}
-      ForegroundNeutral=${rgb "base13"}
-      ForegroundNormal=${rgb "base05"}
-      ForegroundPositive=${rgb "base14"}
-      ForegroundVisited=${rgb "base17"}
-
-      [Colors:Selection]
-      BackgroundAlternate=${rgb "base0D"}
-      BackgroundNormal=${rgb "base0D"}
-      DecorationFocus=${rgb "base16"}
-      DecorationHover=${rgb "base16"}
-      ForegroundActive=${rgb "base06"}
-      ForegroundInactive=${rgb "base05"}
-      ForegroundLink=${rgb "base06"}
-      ForegroundNegative=${rgb "base12"}
-      ForegroundNeutral=${rgb "base13"}
-      ForegroundNormal=${rgb "base06"}
-      ForegroundPositive=${rgb "base14"}
-      ForegroundVisited=${rgb "base17"}
-
-      [Colors:Tooltip]
-      BackgroundAlternate=${rgb "base02"}
-      BackgroundNormal=${rgb "base01"}
-      DecorationFocus=${rgb "base0D"}
-      DecorationHover=${rgb "base16"}
-      ForegroundActive=${rgb "base16"}
-      ForegroundInactive=${rgb "base04"}
-      ForegroundLink=${rgb "base16"}
-      ForegroundNegative=${rgb "base12"}
-      ForegroundNeutral=${rgb "base13"}
-      ForegroundNormal=${rgb "base05"}
-      ForegroundPositive=${rgb "base14"}
-      ForegroundVisited=${rgb "base17"}
-
-      [Colors:Header]
-      BackgroundAlternate=${rgb "base00"}
-      BackgroundNormal=${rgb "base01"}
-      DecorationFocus=${rgb "base0D"}
-      DecorationHover=${rgb "base16"}
-      ForegroundActive=${rgb "base16"}
-      ForegroundInactive=${rgb "base04"}
-      ForegroundLink=${rgb "base16"}
-      ForegroundNegative=${rgb "base12"}
-      ForegroundNeutral=${rgb "base13"}
-      ForegroundNormal=${rgb "base05"}
-      ForegroundPositive=${rgb "base14"}
-      ForegroundVisited=${rgb "base17"}
-
-      [Colors:Complementary]
-      BackgroundAlternate=${rgb "base01"}
-      BackgroundNormal=${rgb "base00"}
-      DecorationFocus=${rgb "base0D"}
-      DecorationHover=${rgb "base16"}
-      ForegroundActive=${rgb "base16"}
-      ForegroundInactive=${rgb "base04"}
-      ForegroundLink=${rgb "base16"}
-      ForegroundNegative=${rgb "base12"}
-      ForegroundNeutral=${rgb "base13"}
-      ForegroundNormal=${rgb "base05"}
-      ForegroundPositive=${rgb "base14"}
-      ForegroundVisited=${rgb "base17"}
-
+      ${mkKdeColorSection "Window" {
+        bgAlt = "base01";
+        bgNormal = "base00";
+      }}
+      ${mkKdeColorSection "View" {
+        bgAlt = "base01";
+        bgNormal = "base00";
+      }}
+      ${mkKdeColorSection "Button" {
+        bgAlt = "base02";
+        bgNormal = "base01";
+      }}
+      ${mkKdeColorSection "Selection" {
+        bgAlt = "base0D";
+        bgNormal = "base0D";
+        decFocus = "base16";
+        fgActive = "base06";
+        fgInactive = "base05";
+        fgLink = "base06";
+        fgNormal = "base06";
+      }}
+      ${mkKdeColorSection "Tooltip" {
+        bgAlt = "base02";
+        bgNormal = "base01";
+      }}
+      ${mkKdeColorSection "Header" {
+        bgAlt = "base00";
+        bgNormal = "base01";
+      }}
+      ${mkKdeColorSection "Complementary" {
+        bgAlt = "base01";
+        bgNormal = "base00";
+      }}
       [WM]
       activeBackground=${rgb "base01"}
       activeBlend=${rgb "base05"}
@@ -347,11 +284,11 @@
         {
           settings."org/gnome/desktop/interface" = {
             color-scheme = "prefer-dark";
-            gtk-theme = "adw-gtk3-dark";
-            icon-theme = "Adwaita";
+            gtk-theme = gtkTheme;
+            icon-theme = iconTheme;
             cursor-theme = cursor.name;
             cursor-size = lib.gvariant.mkInt32 cursor.size;
-            font-name = "${fonts.sansSerif.name} ${toString fontSize}";
+            font-name = sansFont;
             document-font-name = "${fonts.serif.name} ${toString fontSize}";
             monospace-font-name = "${fonts.monospace.name} ${toString fontSize}";
           };

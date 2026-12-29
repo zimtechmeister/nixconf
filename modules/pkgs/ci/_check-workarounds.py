@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import datetime
 import json
 import os
@@ -210,7 +211,7 @@ def parse_registry(repo: Path) -> tuple[list[RegistryEntry], list[str]]:
         if not stripped.startswith("|"):
             continue
 
-        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        cells = [c.strip() for c in stripped.strip("|").split("|", 4)]
         if not saw_header:
             saw_header = True
             continue
@@ -218,6 +219,10 @@ def parse_registry(repo: Path) -> tuple[list[RegistryEntry], list[str]]:
             if all(set(c) <= {"-", ":", " "} and "-" in c for c in cells):
                 saw_sep = True
                 continue
+            errors.append(
+                f"WORKAROUNDS.md:{idx}: expected markdown table separator row after header"
+            )
+            saw_sep = True
 
         if len(cells) < 5:
             errors.append(
@@ -280,7 +285,7 @@ def lint(repo: Path) -> tuple[list[InlineWorkaround], list[RegistryEntry], list[
             )
             continue
         reg = reg_by_id[wid]
-        if reg.location and reg.location != item.file:
+        if not reg.location or reg.location != item.file:
             errors.append(
                 f"WORKAROUNDS.md:{reg.line}: location for '{wid}' is '{reg.location}', expected '{item.file}'"
             )
@@ -309,6 +314,11 @@ def fetch_github_issue(owner: str, repo_name: str, number: str) -> dict:
         )
         if proc.returncode == 0 and proc.stdout.strip():
             return json.loads(proc.stdout)
+        err_msg = proc.stderr.strip().splitlines()[0] if proc.stderr.strip() else f"exit {proc.returncode}"
+        print(
+            f"WARN: gh api {endpoint} failed ({err_msg}); falling back to urllib",
+            file=sys.stderr,
+        )
 
     url = f"https://api.github.com/{endpoint}"
     headers = {
@@ -329,6 +339,8 @@ def check_upstream(items: list[InlineWorkaround]) -> dict:
     resolved = []
     api_errors = []
 
+    targets: list[tuple[InlineWorkaround, str, str, str, str]] = []
+    unique_keys: dict[tuple[str, str, str], None] = {}
     for item in items:
         if not item.upstream:
             continue
@@ -336,18 +348,43 @@ def check_upstream(items: list[InlineWorkaround]) -> dict:
         if not m:
             continue
         owner, repo_name, kind, number = m.groups()
-        try:
-            data = fetch_github_issue(owner, repo_name, number)
-        except Exception as exc:
+        targets.append((item, owner, repo_name, kind, number))
+        unique_keys[(owner, repo_name, number)] = None
+
+    fetched: dict[tuple[str, str, str], dict] = {}
+    fetch_errors: dict[tuple[str, str, str], str] = {}
+
+    if unique_keys:
+        max_workers = min(8, len(unique_keys))
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            future_map = {
+                pool.submit(fetch_github_issue, owner, repo_name, number): (
+                    owner,
+                    repo_name,
+                    number,
+                )
+                for owner, repo_name, number in unique_keys
+            }
+            for fut in as_completed(future_map):
+                key = future_map[fut]
+                try:
+                    fetched[key] = fut.result()
+                except Exception as exc:
+                    fetch_errors[key] = str(exc)
+
+    for item, owner, repo_name, kind, number in targets:
+        key = (owner, repo_name, number)
+        if key in fetch_errors:
             api_errors.append(
                 {
                     "id": item.id,
                     "upstream": item.upstream,
-                    "error": str(exc),
+                    "error": fetch_errors[key],
                 }
             )
             continue
 
+        data = fetched[key]
         state = data.get("state", "unknown")
         pr_info = data.get("pull_request") or {}
         merged_at = pr_info.get("merged_at")

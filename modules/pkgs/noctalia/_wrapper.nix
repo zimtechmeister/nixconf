@@ -4,6 +4,8 @@
   theme ? null,
   ...
 }: let
+  noctaliaPkg = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
   wallpaper = pkgs.fetchurl {
     url = "https://raw.githubusercontent.com/zimtechmeister/wallpaper/refs/heads/master/eva01-flower.png";
     hash = "sha256-nNRc40PfjCLjONb7JGXESDhJGngyR5qmheASf661NjI=";
@@ -62,16 +64,14 @@
       };
     });
 
-  configFile = pkgs.runCommand "settings.toml" {} ''
-    cat ${./settings.toml} > "$out"
-    cat <<EOF >> "$out"
+  configFile = pkgs.writeText "settings.toml" ''
+    ${builtins.readFile ./settings.toml}
 
     [wallpaper.default]
     path = "${wallpaper}"
 
     [wallpaper.last]
     path = "${wallpaper}"
-    EOF
   '';
 
   configDir = pkgs.linkFarm "settings" (
@@ -89,10 +89,8 @@
 in
   pkgs.symlinkJoin {
     name = "noctalia";
-    inherit (inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default) version;
-    paths = [
-      inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default
-    ];
+    inherit (noctaliaPkg) version;
+    paths = [noctaliaPkg];
 
     nativeBuildInputs = [pkgs.makeWrapper];
 

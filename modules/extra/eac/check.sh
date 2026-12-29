@@ -20,7 +20,8 @@ if [ "$(od -An -t u1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-
   ok "Secure Boot enabled"
 else bad "Secure Boot disabled"; fi
 
-if mokutil --list-enrolled 2>/dev/null | grep -q 'Subject:'; then
+mok_out=$(mokutil --list-enrolled 2>/dev/null || true)
+if grep -q 'Subject:' <<< "$mok_out"; then
   bad "MOKs enrolled (EAC requires every MOK to be well-known; use db instead)"
 else ok "no MOKs enrolled"; fi
 

@@ -25,7 +25,6 @@
 
     nixconf.monitoring = {
       smartd = true;
-      diskUsageThreshold = 85;
       watchedServices = [
         "tailscaled"
         "actual"

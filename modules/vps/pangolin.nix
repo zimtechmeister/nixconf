@@ -39,7 +39,11 @@
         flags = {
           disable_signup_without_invite = true;
           disable_user_create_org = true;
-          enable_acme_cert_sync = false; # stop log spam maybe will be fixed in the future and can be turned on (default) again
+          # WORKAROUND(pangolin-acme-cert-sync): Disable ACME cert sync to stop log spam
+          # Upstream: none — Pangolin ACME cert sync logs repeatedly when enabled
+          # Added: 2026-12-29
+          # Remove when: Upstream Pangolin fixes ACME cert sync log spam so the default (true) can be restored
+          enable_acme_cert_sync = false;
           # Uncomment when enabling Minecraft TCP tunneling:
           # allow_raw_resources = true;
         };

@@ -24,10 +24,13 @@
 
   # Parsed at eval time (no IFD); the build checks it matches the config in the rpm.
   configAttrs = lib.listToAttrs (lib.concatMap (
-    line: let
-      m = builtins.match "(CONFIG_[A-Za-z0-9_]+)=(.*)" line;
-    in
-      lib.optional (m != null) (lib.nameValuePair (builtins.elemAt m 0) (builtins.elemAt m 1))
+    line:
+      if lib.hasPrefix "CONFIG_" line
+      then let
+        m = builtins.match "(CONFIG_[A-Za-z0-9_]+)=(.*)" line;
+      in
+        lib.optional (m != null) (lib.nameValuePair (builtins.elemAt m 0) (builtins.elemAt m 1))
+      else []
   ) (lib.splitString "\n" (builtins.readFile configFile)));
 
   config =
@@ -83,6 +86,7 @@ in
           rpm2cpio "$s" > payload.cpio
           (cd root && cpio -idm --quiet < ../payload.cpio)
         done
+        rm -f payload.cpio
 
         moddir=root/usr/lib/modules/${modDirVersion}
         test -f "$moddir/vmlinuz" || { echo "vmlinuz missing from rpm"; exit 1; }
@@ -112,19 +116,22 @@ in
 
         sbverify --cert ${opensuseCA}/opensuse-ca.pem $out/bzImage
 
-        bad=0
-        while IFS= read -r -d "" ko; do
-          case "$ko" in
-            *.zst) tailbytes=$(zstd -dc "$ko" | tail -c 28) ;;
-            *.xz) tailbytes=$(xz -dc "$ko" | tail -c 28) ;;
-            *.gz) tailbytes=$(gzip -dc "$ko" | tail -c 28) ;;
-            *) tailbytes=$(tail -c 28 "$ko") ;;
-          esac
-          if [ "$tailbytes" != "~Module signature appended~" ]; then
-            echo "UNSIGNED module: $ko"; bad=1
-          fi
-        done < <(find $out/lib/modules -name '*.ko*' -print0)
-        [ $bad = 0 ] || exit 1
+        find $out/lib/modules -name '*.ko*' -print0 | xargs -0 -P "$NIX_BUILD_CORES" -n 64 bash -c '
+          bad=0
+          for ko in "$@"; do
+            case "$ko" in
+              *.zst) tailbytes=$(zstd -dc "$ko" | tail -c 28) ;;
+              *.xz) tailbytes=$(xz -dc "$ko" | tail -c 28) ;;
+              *.gz) tailbytes=$(gzip -dc "$ko" | tail -c 28) ;;
+              *) tailbytes=$(tail -c 28 "$ko") ;;
+            esac
+            if [ "$tailbytes" != "~Module signature appended~" ]; then
+              echo "UNSIGNED module: $ko" >&2
+              bad=1
+            fi
+          done
+          exit "$bad"
+        ' _
 
         runHook postInstall
       '';
