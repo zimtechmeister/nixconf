@@ -6,9 +6,11 @@
   flake.nixosModules.nix-signing-trust = {
     config,
     lib,
+    options,
     ...
   }: let
     useHarmoniaClient = config.services.tailscale.enable && !config.services.harmonia.cache.enable;
+    useNcro = (options.services ? ncro) && config.services.ncro.enable;
   in
     lib.mkMerge [
       {
@@ -18,7 +20,7 @@
           "optiplex3000-1:pIayYzgmtF5D4u4Asq5sonF6L+oIt1JU8kF+lYEuU3Q="
         ];
       }
-      (lib.mkIf useHarmoniaClient {
+      (lib.mkIf (useHarmoniaClient && !useNcro) {
         nix.settings = {
           connect-timeout = 5;
           fallback = true;
@@ -32,8 +34,11 @@
   flake.nixosModules.nix = {
     config,
     lib,
+    options,
     ...
-  }: {
+  }: let
+    useNcro = (options.services ? ncro) && config.services.ncro.enable;
+  in {
     imports = [
       self.nixosModules.nix-signing-trust
       inputs.nix-index-database.nixosModules.default
@@ -84,10 +89,10 @@
         secret-key-files = [
           config.sops.secrets."nix-signing-key".path
         ];
-        extra-substituters = [
+        extra-substituters = lib.mkIf (!useNcro) [
           "https://nix-community.cachix.org"
         ];
-        extra-trusted-public-keys = [
+        extra-trusted-public-keys = lib.mkIf (!useNcro) [
           "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
         ];
       };

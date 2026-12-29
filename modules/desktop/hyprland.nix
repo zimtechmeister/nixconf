@@ -7,10 +7,12 @@
     pkgs,
     lib,
     config,
+    options,
     ...
   }: let
     sysPkgs = self.packages.${pkgs.stdenv.hostPlatform.system};
     desktopsDir = config.services.displayManager.sessionData.desktops;
+    useNcro = (options.services ? ncro) && config.services.ncro.enable;
   in {
     imports = [
       self.nixosModules.audio
@@ -34,7 +36,22 @@
       sysPkgs.vicinae
     ];
 
-    nix.settings = {
+    services.ncro.settings.upstreams = lib.mkIf useNcro [
+      {
+        url = "https://hyprland.cachix.org";
+        priority = 30;
+        public_key = "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=";
+        on_unavailable = "skip";
+      }
+      {
+        url = "https://noctalia.cachix.org";
+        priority = 30;
+        public_key = "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=";
+        on_unavailable = "skip";
+      }
+    ];
+
+    nix.settings = lib.mkIf (!useNcro) {
       extra-substituters = [
         "https://hyprland.cachix.org"
         "https://noctalia.cachix.org"
