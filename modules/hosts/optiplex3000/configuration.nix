@@ -37,6 +37,7 @@
         "immich-server"
         "immich-machine-learning"
         "madeira-map"
+        "ncro"
         "nginx"
         "paperless-web"
         "paperless-consumer"

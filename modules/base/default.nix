@@ -6,6 +6,7 @@
       self.nixosModules.direnv
       self.nixosModules.fwupd
       self.nixosModules.git
+      self.nixosModules.ncro
       self.nixosModules.nix
       self.nixosModules.base-packages
       self.nixosModules.secrets

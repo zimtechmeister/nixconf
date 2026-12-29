@@ -2,10 +2,12 @@
   flake.nixosModules.harmonia = {
     config,
     lib,
+    options,
     pkgs,
     ...
   }: let
     cfg = config.nixconf.flakeUpdater;
+    useNcro = (options.services ? ncro) && config.services.ncro.enable;
     system = pkgs.stdenv.hostPlatform.system;
     githubKnownHosts = pkgs.writeText "github-known-hosts" ''
       github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
@@ -139,7 +141,22 @@
 
       # Trust desktop binary caches so optiplex3000 can verify tower/t480 and desktop packages
       # without compiling Hyprland/Noctalia from source.
-      nix.settings = lib.mkIf cfg.enable {
+      services.ncro.settings.upstreams = lib.mkIf (cfg.enable && useNcro) [
+        {
+          url = "https://hyprland.cachix.org";
+          priority = 30;
+          public_key = "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=";
+          on_unavailable = "skip";
+        }
+        {
+          url = "https://noctalia.cachix.org";
+          priority = 30;
+          public_key = "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=";
+          on_unavailable = "skip";
+        }
+      ];
+
+      nix.settings = lib.mkIf (cfg.enable && !useNcro) {
         extra-substituters = [
           "https://hyprland.cachix.org"
           "https://noctalia.cachix.org"

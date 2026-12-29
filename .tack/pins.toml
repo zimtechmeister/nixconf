@@ -23,6 +23,9 @@ url = "github:denful/import-tree"
 [inputs.madeira-map]
 url = "github:zimtechmeister/madeira-map"
 
+[inputs.ncro]
+url = "github:manic-systems/ncro"
+
 [inputs.nix-index-database]
 url = "github:nix-community/nix-index-database"
 
