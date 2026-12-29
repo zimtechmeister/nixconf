@@ -1,12 +1,12 @@
 {self, ...}: {
-  flake.nixosModules.base-packages = {pkgs, ...}: {
+  flake.nixosModules.base-packages = {pkgs, ...}: let
+    sysPkgs = self.packages.${pkgs.stdenv.hostPlatform.system};
+  in {
     environment.systemPackages = with pkgs; [
       jujutsu # TODO: module
       curl
       wget
-      git
-      self.packages.${pkgs.stdenv.hostPlatform.system}.nvim
-      # self.packages.${pkgs.stdenv.hostPlatform.system}.starship
+      sysPkgs.nvim
       vim
       jq
       lsd
@@ -41,7 +41,7 @@
       antigravity-cli
       antigravity-hub
       antigravity-acp
-      self.packages.${pkgs.stdenv.hostPlatform.system}.t3code
+      sysPkgs.t3code
 
       # Languages
       openjdk25
@@ -74,11 +74,6 @@
 
     programs.nix-ld = {
       enable = true;
-    };
-
-    virtualisation.docker = {
-      enable = true;
-      autoPrune.enable = true;
     };
   };
 }

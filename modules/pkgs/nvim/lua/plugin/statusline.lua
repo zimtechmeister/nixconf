@@ -57,48 +57,48 @@ vim.api.nvim_create_autocmd("ModeChanged", {
 })
 
 
-local mode_component = function()
-    -- Note: termcodes \19 and \22 are ^S and ^V
-    ---- stylua: ignore
-    local mode_settings = {
-        ["n"] = { name = "NORMAL", hl = "Normal" },
-        ["no"] = { name = "OP-PENDING", hl = "Pending" },
-        ["nov"] = { name = "OP-PENDING", hl = "Pending" },
-        ["noV"] = { name = "OP-PENDING", hl = "Pending" },
-        ["no\22"] = { name = "OP-PENDING", hl = "Pending" },
-        ["niI"] = { name = "NORMAL", hl = "Normal" },
-        ["niR"] = { name = "NORMAL", hl = "Normal" },
-        ["niV"] = { name = "NORMAL", hl = "Normal" },
-        ["nt"] = { name = "NORMAL", hl = "Normal" },
-        ["ntT"] = { name = "NORMAL", hl = "Normal" },
-        ["v"] = { name = "VISUAL", hl = "Visual" },
-        ["vs"] = { name = "VISUAL", hl = "Visual" },
-        ["V"] = { name = "V-LINE", hl = "Visual" },
-        ["Vs"] = { name = "V-LINE", hl = "Visual" },
-        ["\22"] = { name = "V-BLOCK", hl = "Visual" },
-        ["\22s"] = { name = "V-BLOCK", hl = "Visual" },
-        ["s"] = { name = "SELECT", hl = "Insert" },
-        ["S"] = { name = "S-LINE", hl = "Normal" },
-        ["\19"] = { name = "S-BLOCK", hl = "Normal" },
-        ["i"] = { name = "INSERT", hl = "Insert" },
-        ["ic"] = { name = "INSERT", hl = "Insert" },
-        ["ix"] = { name = "INSERT", hl = "Insert" },
-        ["R"] = { name = "REPLACE", hl = "Replace" },
-        ["Rc"] = { name = "REPLACE", hl = "Replace" },
-        ["Rx"] = { name = "REPLACE", hl = "Replace" },
-        ["Rv"] = { name = "V-REPLACE", hl = "Replace" },
-        ["Rvc"] = { name = "V-REPLACE", hl = "Replace" },
-        ["Rvx"] = { name = "V-REPLACE", hl = "Replace" },
-        ["c"] = { name = "COMMAND", hl = "Command" },
-        ["cv"] = { name = "EX", hl = "Command" },
-        ["ce"] = { name = "EX", hl = "Command" },
-        ["r"] = { name = "REPLACE", hl = "Normal" },
-        ["rm"] = { name = "MORE", hl = "Normal" },
-        ["r?"] = { name = "CONFIRM", hl = "Normal" },
-        ["!"] = { name = "SHELL", hl = "Normal" },
-        ["t"] = { name = "TERMINAL", hl = "Command" },
-    }
+-- Note: termcodes \19 and \22 are ^S and ^V
+---- stylua: ignore
+local mode_settings = {
+    ["n"] = { name = "NORMAL", hl = "Normal" },
+    ["no"] = { name = "OP-PENDING", hl = "Pending" },
+    ["nov"] = { name = "OP-PENDING", hl = "Pending" },
+    ["noV"] = { name = "OP-PENDING", hl = "Pending" },
+    ["no\22"] = { name = "OP-PENDING", hl = "Pending" },
+    ["niI"] = { name = "NORMAL", hl = "Normal" },
+    ["niR"] = { name = "NORMAL", hl = "Normal" },
+    ["niV"] = { name = "NORMAL", hl = "Normal" },
+    ["nt"] = { name = "NORMAL", hl = "Normal" },
+    ["ntT"] = { name = "NORMAL", hl = "Normal" },
+    ["v"] = { name = "VISUAL", hl = "Visual" },
+    ["vs"] = { name = "VISUAL", hl = "Visual" },
+    ["V"] = { name = "V-LINE", hl = "Visual" },
+    ["Vs"] = { name = "V-LINE", hl = "Visual" },
+    ["\22"] = { name = "V-BLOCK", hl = "Visual" },
+    ["\22s"] = { name = "V-BLOCK", hl = "Visual" },
+    ["s"] = { name = "SELECT", hl = "Insert" },
+    ["S"] = { name = "S-LINE", hl = "Normal" },
+    ["\19"] = { name = "S-BLOCK", hl = "Normal" },
+    ["i"] = { name = "INSERT", hl = "Insert" },
+    ["ic"] = { name = "INSERT", hl = "Insert" },
+    ["ix"] = { name = "INSERT", hl = "Insert" },
+    ["R"] = { name = "REPLACE", hl = "Replace" },
+    ["Rc"] = { name = "REPLACE", hl = "Replace" },
+    ["Rx"] = { name = "REPLACE", hl = "Replace" },
+    ["Rv"] = { name = "V-REPLACE", hl = "Replace" },
+    ["Rvc"] = { name = "V-REPLACE", hl = "Replace" },
+    ["Rvx"] = { name = "V-REPLACE", hl = "Replace" },
+    ["c"] = { name = "COMMAND", hl = "Command" },
+    ["cv"] = { name = "EX", hl = "Command" },
+    ["ce"] = { name = "EX", hl = "Command" },
+    ["r"] = { name = "REPLACE", hl = "Normal" },
+    ["rm"] = { name = "MORE", hl = "Normal" },
+    ["r?"] = { name = "CONFIRM", hl = "Normal" },
+    ["!"] = { name = "SHELL", hl = "Normal" },
+    ["t"] = { name = "TERMINAL", hl = "Command" },
+}
 
+local mode_component = function()
     local raw_mode = vim.fn.mode(1)
     local mode = mode_settings[raw_mode] or { name = raw_mode, hl = "Normal" }
 
@@ -132,6 +132,21 @@ function _G.get_search_count()
     return string.format("%%#StatusLineModeCommandDimbg# [%d/%d] ", search.current, search.total)
 end
 
+local diag_signs = {
+    [vim.diagnostic.severity.ERROR] = { sign = " ", hl = "DiagError" },
+    [vim.diagnostic.severity.WARN]  = { sign = " ", hl = "DiagWarn" },
+    [vim.diagnostic.severity.INFO]  = { sign = " ", hl = "DiagInfo" },
+    [vim.diagnostic.severity.HINT]  = { sign = " ", hl = "DiagHint" },
+}
+
+-- Sort severity to keep order consistent
+local diag_severities = {
+    vim.diagnostic.severity.ERROR,
+    vim.diagnostic.severity.WARN,
+    vim.diagnostic.severity.INFO,
+    vim.diagnostic.severity.HINT,
+}
+
 -- show diagnostics in statusline
 function _G.get_diagnostics()
     if vim.diagnostic.count == nil then
@@ -140,25 +155,11 @@ function _G.get_diagnostics()
 
     local counts = vim.diagnostic.count(0)
     local parts = {}
-    local signs = {
-        [vim.diagnostic.severity.ERROR] = { sign = " ", hl = "DiagError" },
-        [vim.diagnostic.severity.WARN]  = { sign = " ", hl = "DiagWarn" },
-        [vim.diagnostic.severity.INFO]  = { sign = " ", hl = "DiagInfo" },
-        [vim.diagnostic.severity.HINT]  = { sign = " ", hl = "DiagHint" },
-    }
 
-    -- Sort severity to keep order consistent
-    local severities = {
-        vim.diagnostic.severity.ERROR,
-        vim.diagnostic.severity.WARN,
-        vim.diagnostic.severity.INFO,
-        vim.diagnostic.severity.HINT,
-    }
-
-    for _, severity in ipairs(severities) do
+    for _, severity in ipairs(diag_severities) do
         local n = counts[severity] or 0
         if n > 0 then
-            local data = signs[severity]
+            local data = diag_signs[severity]
             table.insert(parts,
                 string.format("%%#StatusLine%sDimbg#%s%%#StatusLineDefaultDimbg#%d", data.hl, data.sign, n))
         end

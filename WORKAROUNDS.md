@@ -32,3 +32,7 @@ The nightly updater on `optiplex3000` runs `nix run .#check-workarounds -- --che
 
 | ID | Location | Upstream | Added | Remove when |
 | --- | --- | --- | --- | --- |
+| `crowdsec-bouncer-nftables-order` | `modules/vps/crowdsec.nix` | https://github.com/NixOS/nixpkgs/issues/476253 | 2026-12-29 | Upstream nixpkgs crowdsec-firewall-bouncer module orders itself after nftables.service |
+| `gokapi-working-directory` | `modules/homelab/gokapi.nix` | none — upstream nixpkgs services.gokapi enables DynamicUser without WorkingDirectory | 2026-12-29 | Upstream nixpkgs services.gokapi sets WorkingDirectory or configures an absolute SQLite path by default |
+| `pangolin-acme-cert-sync` | `modules/vps/pangolin.nix` | none — Pangolin ACME cert sync logs repeatedly when enabled | 2026-12-29 | Upstream Pangolin fixes ACME cert sync log spam so the default (true) can be restored |
+| `t3code-env-example` | `modules/pkgs/t3code/default.nix` | none — nixpkgs t3code.unwrapped build requires .env copied from .env.example | 2026-12-29 | Upstream nixpkgs t3code.unwrapped builds without copying .env.example to .env |

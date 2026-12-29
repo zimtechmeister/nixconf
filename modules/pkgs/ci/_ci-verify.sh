@@ -3,6 +3,7 @@ set -euo pipefail
 
 repo=""
 hosts_csv="optiplex3000,vps,t480,tower"
+sequential_hosts=0
 check_packages=1
 check_fmt=1
 check_workarounds=1
@@ -10,6 +11,7 @@ publish_status=0
 status_context="optiplex3000/ci"
 target_url=""
 log_dir=""
+gc_root_dir=""
 
 usage() {
   cat <<'EOF'
@@ -18,6 +20,7 @@ Usage: ci-verify [options]
 Options:
   --repo <path>             Repository root (default: git rev-parse --show-toplevel)
   --hosts <csv>             Comma-separated NixOS hosts to build (default: optiplex3000,vps,t480,tower)
+  --sequential-hosts        Build NixOS hosts one at a time instead of in a single batched eval
   --no-packages             Skip building flake packages.<system>.*
   --skip-fmt                Skip alejandra formatting check
   --skip-workarounds        Skip check-workarounds --lint
@@ -25,19 +28,48 @@ Options:
   --status-context <name>   GitHub commit status context (default: optiplex3000/ci)
   --target-url <url>        Optional target_url attached to GitHub commit status
   --log-dir <dir>           Directory to write per-step logs, failure.log, and summary.json
+  --gc-root-dir <dir>       Pin built host and package closures as GC roots in <dir> on pass
   -h, --help                Show this help
 EOF
+}
+
+require_arg() {
+  if [ "$#" -lt 2 ] || [ -z "${2:-}" ]; then
+    echo "ERROR: $1 requires a value" >&2
+    usage >&2
+    exit 2
+  fi
+}
+
+join_by() {
+  local sep="$1"
+  shift
+  local first=1 item
+  for item in "$@"; do
+    if [ "$first" = 1 ]; then
+      printf '%s' "$item"
+      first=0
+    else
+      printf '%s%s' "$sep" "$item"
+    fi
+  done
 }
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --repo)
+      require_arg "$@"
       repo="$2"
       shift 2
       ;;
     --hosts)
+      require_arg "$@"
       hosts_csv="$2"
       shift 2
+      ;;
+    --sequential-hosts)
+      sequential_hosts=1
+      shift
       ;;
     --no-packages)
       check_packages=0
@@ -56,15 +88,23 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     --status-context)
+      require_arg "$@"
       status_context="$2"
       shift 2
       ;;
     --target-url)
+      require_arg "$@"
       target_url="$2"
       shift 2
       ;;
     --log-dir)
+      require_arg "$@"
       log_dir="$2"
+      shift 2
+      ;;
+    --gc-root-dir)
+      require_arg "$@"
+      gc_root_dir="$2"
       shift 2
       ;;
     -h | --help)
@@ -92,16 +132,30 @@ else
   mkdir -p "$log_dir"
 fi
 
+gc_staging_dir=""
+if [ -n "$gc_root_dir" ]; then
+  mkdir -p "$gc_root_dir"
+  gc_staging_dir="$(mktemp -d "${gc_root_dir}/.staging.XXXXXX")"
+fi
+
+github_nwo=""
+head_sha=""
+status_published=0
+status_finalized=0
+
 # shellcheck disable=SC2329
 cleanup() {
+  if [ "$status_published" = 1 ] && [ "$status_finalized" = 0 ]; then
+    post_github_status "error" "CI verification aborted unexpectedly before completion" || true
+  fi
+  if [ -n "$gc_staging_dir" ] && [ -d "$gc_staging_dir" ]; then
+    rm -rf "$gc_staging_dir"
+  fi
   if [ "$cleanup_tmp" = 1 ]; then
     rm -rf "$log_dir"
   fi
 }
 trap cleanup EXIT
-
-github_nwo=""
-head_sha=""
 
 resolve_github_repo() {
   local remote_url
@@ -152,6 +206,17 @@ post_github_status() {
     --input - >/dev/null
 }
 
+promote_gc_roots() {
+  local prefix="$1"
+  [ -n "$gc_root_dir" ] || return 0
+  rm -f "${gc_root_dir}/${prefix}" "${gc_root_dir}/${prefix}-"*
+  local link
+  for link in "${gc_staging_dir}/${prefix}" "${gc_staging_dir}/${prefix}-"*; do
+    [ -L "$link" ] || continue
+    mv -f "$link" "${gc_root_dir}/$(basename "$link")"
+  done
+}
+
 if [ "$publish_status" = 1 ]; then
   if [ -n "$(git -C "$repo" status --porcelain)" ]; then
     echo "ERROR: --publish-status requires a clean working tree so the tested code matches pushed HEAD." >&2
@@ -161,6 +226,7 @@ if [ "$publish_status" = 1 ]; then
   head_sha="$(git -C "$repo" rev-parse HEAD)"
   echo "Publishing pending status '${status_context}' on ${github_nwo}@${head_sha:0:8}..."
   post_github_status "pending" "Running optiplex3000 CI verification..."
+  status_published=1
 fi
 
 declare -a passed_steps=()
@@ -229,17 +295,65 @@ if [ "$check_workarounds" = 1 ]; then
   run_step "workarounds" check-workarounds --lint --repo "$repo"
 fi
 
-# 3. NixOS host builds (sequential to keep memory usage predictable)
-IFS=',' read -r -a hosts <<<"$hosts_csv"
-for host in "${hosts[@]}"; do
+# 3. NixOS host builds (batched in one eval/build by default, with per-host fallback on failure)
+IFS=',' read -r -a raw_hosts <<<"$hosts_csv"
+declare -a hosts=()
+declare -a host_installables=()
+for host in "${raw_hosts[@]}"; do
   [ -n "$host" ] || continue
-  run_step "host:${host}" nix build --no-link "${repo}#nixosConfigurations.${host}.config.system.build.toplevel"
+  hosts+=("$host")
+  host_installables+=("${repo}#nixosConfigurations.${host}.config.system.build.toplevel")
 done
+
+if [ "${#hosts[@]}" -gt 0 ]; then
+  if [ "$sequential_hosts" = 1 ] || [ "${#hosts[@]}" -eq 1 ]; then
+    for host in "${hosts[@]}"; do
+      if [ -n "$gc_staging_dir" ]; then
+        run_step "host:${host}" nix build --out-link "${gc_staging_dir}/host-${host}" "${repo}#nixosConfigurations.${host}.config.system.build.toplevel"
+      else
+        run_step "host:${host}" nix build --no-link "${repo}#nixosConfigurations.${host}.config.system.build.toplevel"
+      fi
+    done
+    if [ "${#failed_steps[@]}" -eq 0 ] && [ -n "$gc_staging_dir" ]; then
+      for host in "${hosts[@]}"; do
+        promote_gc_roots "host-${host}"
+      done
+    fi
+  else
+    host_batch_log="${log_dir}/hosts_batch.log"
+    echo "==> [hosts (${#hosts[@]} hosts: $(join_by ', ' "${hosts[@]}"))]"
+    start_ts="$(date +%s)"
+    set +e
+    if [ -n "$gc_staging_dir" ]; then
+      nix build --out-link "${gc_staging_dir}/hosts" "${host_installables[@]}" >"$host_batch_log" 2>&1
+    else
+      nix build --no-link "${host_installables[@]}" >"$host_batch_log" 2>&1
+    fi
+    host_batch_rc=$?
+    set -e
+    end_ts="$(date +%s)"
+    host_batch_dur=$((end_ts - start_ts))
+
+    if [ "$host_batch_rc" -eq 0 ]; then
+      echo "    PASS (${host_batch_dur}s)"
+      for host in "${hosts[@]}"; do
+        passed_steps+=("host:${host}")
+      done
+      record_step "hosts" "pass" "$host_batch_dur" "$host_batch_log"
+      promote_gc_roots "hosts"
+    else
+      echo "    Batch host build failed (${host_batch_dur}s); narrowing down per host..."
+      for host in "${hosts[@]}"; do
+        run_step "host:${host}" nix build --no-link "${repo}#nixosConfigurations.${host}.config.system.build.toplevel"
+      done
+    fi
+  fi
+fi
 
 # 4. Custom flake packages
 if [ "$check_packages" = 1 ]; then
   eval_log="${log_dir}/packages_eval.log"
-  system="$(nix eval --impure --raw --expr 'builtins.currentSystem')"
+  system="${CI_VERIFY_SYSTEM:-$(nix eval --impure --raw --expr 'builtins.currentSystem')}"
   set +e
   pkg_json="$(nix eval --json "${repo}#packages.${system}" --apply 'builtins.attrNames' 2>"$eval_log")"
   eval_rc=$?
@@ -271,7 +385,11 @@ if [ "$check_packages" = 1 ]; then
       echo "==> [packages (${#pkg_names[@]} packages)]"
       start_ts="$(date +%s)"
       set +e
-      nix build --no-link "${pkg_installables[@]}" >"$batch_log" 2>&1
+      if [ -n "$gc_staging_dir" ]; then
+        nix build --out-link "${gc_staging_dir}/packages" "${pkg_installables[@]}" >"$batch_log" 2>&1
+      else
+        nix build --no-link "${pkg_installables[@]}" >"$batch_log" 2>&1
+      fi
       batch_rc=$?
       set -e
       end_ts="$(date +%s)"
@@ -281,6 +399,7 @@ if [ "$check_packages" = 1 ]; then
         echo "    PASS (${batch_dur}s)"
         passed_steps+=("packages")
         record_step "packages" "pass" "$batch_dur" "$batch_log"
+        promote_gc_roots "packages"
       else
         echo "    Batch build failed (${batch_dur}s); narrowing down per package..."
         for pkg in "${pkg_names[@]}"; do
@@ -306,20 +425,22 @@ jq -s \
 
 echo ""
 if [ "${#failed_steps[@]}" -eq 0 ]; then
-  passed_csv="$(IFS=', '; echo "${passed_steps[*]}")"
+  passed_csv="$(join_by ', ' "${passed_steps[@]}")"
   summary_msg="Passed (${#passed_steps[@]} checks: ${passed_csv})"
   echo "CI VERIFY PASSED: ${summary_msg}"
   if [ "$publish_status" = 1 ]; then
     post_github_status "success" "$summary_msg"
+    status_finalized=1
     echo "Published green '${status_context}' status on ${github_nwo}@${head_sha:0:8}."
   fi
   exit 0
 else
-  failed_csv="$(IFS=', '; echo "${failed_steps[*]}")"
+  failed_csv="$(join_by ', ' "${failed_steps[@]}")"
   summary_msg="Failed: ${failed_csv}"
   echo "CI VERIFY FAILED: ${summary_msg}" >&2
   if [ "$publish_status" = 1 ]; then
     post_github_status "failure" "$summary_msg"
+    status_finalized=1
     echo "Published red '${status_context}' status on ${github_nwo}@${head_sha:0:8}." >&2
   fi
   exit 1

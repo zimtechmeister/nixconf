@@ -11,7 +11,7 @@
 set -euo pipefail
 export PATH=@path@
 
-esp=$1
+esp=${1:?usage: install-entries <esp> <system profile links...>}
 shift
 limit=@configurationLimit@
 sdboot=@sdboot@/systemd-bootx64.efi
@@ -65,7 +65,7 @@ for line in "${links[@]}"; do
     tmp_initrd="$dir/$iname.tmp"
     (
       umask 077
-      trap 'rm -f "$tmp_initrd"' ERR
+      trap 'rm -f "$tmp_initrd"' EXIT
       cp --no-preserve=mode "$initrd" "$tmp_initrd"
       "$spec/append-initrd-secrets" "$tmp_initrd"
       sync -f "$tmp_initrd" 2>/dev/null || true
@@ -101,16 +101,23 @@ if [ "$installed" = 0 ]; then
 fi
 
 # Configure systemd-boot to default to the EAC entry (Limine does not read loader.conf).
-cat >"$esp/loader/loader.conf.tmp" <<EOF
+loader_conf="$esp/loader/loader.conf"
+loader_tmp="$loader_conf.tmp"
+cat >"$loader_tmp" <<EOF
 default eac-generation-*.conf
 timeout 3
 editor no
 EOF
-mv -f "$esp/loader/loader.conf.tmp" "$esp/loader/loader.conf"
+if [ -e "$loader_conf" ] && cmp -s "$loader_tmp" "$loader_conf"; then
+  rm -f "$loader_tmp"
+else
+  sync -f "$loader_tmp" 2>/dev/null || true
+  mv -f "$loader_tmp" "$loader_conf"
+fi
 
 # Garbage-collect only our own files (including any stale .tmp files from failed runs).
 shopt -s nullglob
-for f in "$dir"/*-bzImage.efi "$dir"/*-initrd*.efi "$dir"/*.tmp "$entries"/eac-generation-*.conf "$entries"/*.tmp; do
+for f in "$dir"/*-bzImage.efi "$dir"/*-initrd*.efi "$dir"/*.tmp "$entries"/eac-generation-*.conf "$entries"/*.tmp "$esp/loader"/*.tmp; do
   [ -n "${keep[$f]:-}" ] || {
     rm -f "$f"
     log "removed $(basename "$f")"
@@ -134,11 +141,14 @@ if [ "$touchEfiVars" = 1 ]; then
   }
   num=$(findEntry)
   if [ -z "$num" ]; then
-    src=$(findmnt -no SOURCE --target "$esp")
-    pkname=$(lsblk -nd -o PKNAME "$src")
-    part=$(lsblk -nd -o PARTN "$src")
+    src=$(findmnt -no SOURCE --target "$esp" 2>/dev/null || true)
+    pkname=""
+    part=""
+    if [ -n "$src" ]; then
+      read -r pkname part < <(lsblk -nd -o PKNAME,PARTN "$src" 2>/dev/null || true)
+    fi
     if [ -z "$pkname" ] || [ -z "$part" ]; then
-      log "cannot determine parent disk/partition for ESP $src; skipping efibootmgr registration"
+      log "cannot determine parent disk/partition for ESP ${src:-$esp}; skipping efibootmgr registration"
       exit 0
     fi
     disk="/dev/$pkname"

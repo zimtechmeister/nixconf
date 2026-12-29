@@ -9,7 +9,7 @@
     ];
   };
 
-  flake.nixosModules.hostT480 = {lib, ...}: {
+  flake.nixosModules.hostT480 = {
     imports = [
       inputs.disko.nixosModules.disko
       self.diskoConfigurations.t480
@@ -28,8 +28,8 @@
 
     networking.hostName = "t480";
 
-    # Keep sshd configured for on-demand use (`sudo systemctl start sshd`) without running at boot
-    systemd.services.sshd.wantedBy = lib.mkForce [];
+    # Keep sshd configured for on-demand use (`sudo systemctl start sshd`) without running sshd or fail2ban at boot
+    nixconf.ssh.onDemand = true;
 
     boot.loader.limine = {
       secureBoot.autoEnrollKeys.extraArgs = [

@@ -3,7 +3,22 @@
     pkgs,
     self',
     ...
-  }: {
+  }: let
+    # Pre-generate static Fish init scripts at build time so launching an interactive
+    # shell avoids 4 synchronous subprocess forks on every startup.
+    mkFishInit = name: pkg: cmd:
+      pkgs.runCommand "${name}-init.fish" {
+        nativeBuildInputs = [pkg];
+      } ''
+        export HOME="$TMPDIR"
+        ${cmd} > "$out"
+      '';
+
+    carapaceInit = mkFishInit "carapace" pkgs.carapace "CARAPACE_BRIDGES='zsh,fish,bash,inshellisense' carapace _carapace fish";
+    zoxideInit = mkFishInit "zoxide" pkgs.zoxide "zoxide init fish";
+    atuinInit = mkFishInit "atuin" pkgs.atuin "atuin init fish";
+    starshipInit = mkFishInit "starship" self'.packages.starship "starship init fish --print-full-init";
+  in {
     packages.shell = let
       # Override the minimal fish package with our customized interactive configurations and packages
       customFish = self'.packages.fish.override {
@@ -24,16 +39,16 @@
         interactiveShellInit = ''
           # Carapace completions
           set -gx CARAPACE_BRIDGES 'zsh,fish,bash,inshellisense'
-          carapace _carapace fish | source
+          source ${carapaceInit}
 
           # Zoxide cd replacement
-          zoxide init fish | source
+          source ${zoxideInit}
 
           # Atuin shell history
-          atuin init fish | source
+          source ${atuinInit}
 
           # Starship prompt
-          starship init fish | source
+          source ${starshipInit}
         '';
       };
     in

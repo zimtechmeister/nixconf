@@ -3,7 +3,9 @@
     config,
     pkgs,
     ...
-  }: {
+  }: let
+    smbUser = "tim";
+  in {
     # Expected key in secrets/hosts/<host>.yaml:
     #   smb-password: "<strong-samba-password>"
     sops.secrets."smb-password" = {
@@ -40,8 +42,8 @@
           browseable = "yes";
           "read only" = "no";
           "guest ok" = "no";
-          "valid users" = "tim";
-          "force user" = "tim";
+          "valid users" = smbUser;
+          "force user" = smbUser;
           "force group" = "users";
           "create mask" = "0664";
           "directory mask" = "0775";
@@ -53,8 +55,12 @@
     # Keep Samba's password DB in sync with SOPS so no manual `smbpasswd` step is needed.
     systemd.services.samba-smbd.preStart = ''
       set -euo pipefail
-      pw="$(${pkgs.coreutils}/bin/tr -d '\r\n' < ${config.sops.secrets."smb-password".path})"
-      printf '%s\n%s\n' "$pw" "$pw" | ${config.services.samba.package}/bin/smbpasswd -s -a tim
+      pw="$(${pkgs.coreutils}/bin/tr -d '\r\n' < "${config.sops.secrets."smb-password".path}")"
+      if [ -z "$pw" ]; then
+        echo "ERROR: smb-password secret is empty" >&2
+        exit 1
+      fi
+      printf '%s\n%s\n' "$pw" "$pw" | ${config.services.samba.package}/bin/smbpasswd -s -a ${smbUser}
     '';
 
     services.samba-wsdd = {
@@ -86,7 +92,7 @@
 
     systemd.tmpfiles.rules = [
       "d /srv/smb 0755 root root -"
-      "d /srv/smb/share 0775 tim users -"
+      "d /srv/smb/share 0775 ${smbUser} users -"
     ];
   };
 }

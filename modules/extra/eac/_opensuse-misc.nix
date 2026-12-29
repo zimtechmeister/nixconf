@@ -6,7 +6,7 @@
   sbsigntool,
   openssl,
   sources,
-}: rec {
+}: let
   # openSUSE Secure Boot CA, as DER (for `sbctl enroll-keys --custom`) and PEM.
   opensuseCA = stdenvNoCC.mkDerivation {
     pname = "opensuse-secureboot-ca";
@@ -15,7 +15,7 @@
     nativeBuildInputs = [rpm cpio openssl];
     dontUnpack = true;
     installPhase = ''
-      rpm2cpio $src > payload.cpio
+      rpm2cpio "$src" > payload.cpio
       cpio -idm --quiet ./usr/share/efi/x86_64/shim-opensuse.der < payload.cpio
       mkdir -p $out
       cp usr/share/efi/x86_64/shim-opensuse.der $out/opensuse-ca.der
@@ -36,7 +36,7 @@
     dontUnpack = true;
     dontFixup = true;
     installPhase = ''
-      rpm2cpio $src > payload.cpio
+      rpm2cpio "$src" > payload.cpio
       cpio -idm --quiet ./usr/lib/systemd/boot/efi/systemd-bootx64.efi < payload.cpio
       mkdir -p $out
       cp usr/lib/systemd/boot/efi/systemd-bootx64.efi $out/systemd-bootx64.efi
@@ -44,4 +44,6 @@
     '';
     meta.description = "openSUSE-signed systemd-boot ${sources.systemd-boot.version}";
   };
+in {
+  inherit opensuseCA opensuseSystemdBoot;
 }

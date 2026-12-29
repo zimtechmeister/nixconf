@@ -21,9 +21,7 @@
         };
       };
     };
-    environment.systemPackages = with pkgs; [
-      sbctl
-    ];
+    environment.systemPackages = [pkgs.sbctl];
     boot.loader.efi.canTouchEfiVariables = true;
     boot.loader.timeout = 5;
 
@@ -46,6 +44,10 @@
       LC_PAPER = "de_DE.UTF-8";
       LC_TELEPHONE = "de_DE.UTF-8";
       LC_TIME = "de_DE.UTF-8";
+    };
+
+    services.journald.settings.Journal = {
+      SystemMaxUse = lib.mkDefault "500M";
     };
 
     # Essential firmware

@@ -11,7 +11,7 @@
 # all_follow maps input names at every depth to the top-level pin they follow
 # opt out per-input with exclude_follow, scope with flake: or tack:
 [all_follow]
-# nixpkgs = "nixpkgs"
+nixpkgs = "nixpkgs"
 # nixpkgs = ["nixpkgs-stable", "nixpkgs-unstable"]
 
 # recursively omit selected upstream inputs from every top-level pin
@@ -60,9 +60,6 @@
 [inputs.disko]
 url = "github:nix-community/disko"
 
-[inputs.disko.follows]
-nixpkgs = "nixpkgs"
-
 [inputs.flake-parts]
 url = "github:hercules-ci/flake-parts"
 
@@ -72,11 +69,9 @@ nixpkgs-lib = "nixpkgs"
 [inputs.hjem]
 url = "github:feel-co/hjem"
 
-[inputs.hjem.follows]
-nixpkgs = "nixpkgs"
-
 [inputs.hyprland]
 url = "github:hyprwm/Hyprland"
+exclude_follow = ["nixpkgs"]
 
 [inputs.import-tree]
 url = "github:denful/import-tree"
@@ -84,29 +79,18 @@ url = "github:denful/import-tree"
 [inputs.madeira-map]
 url = "github:zimtechmeister/madeira-map"
 
-[inputs.madeira-map.follows]
-nixpkgs = "nixpkgs"
-
 [inputs.nix-index-database]
 url = "github:nix-community/nix-index-database"
 
-[inputs.nix-index-database.follows]
-nixpkgs = "nixpkgs"
-
 [inputs.nix-minecraft]
 url = "github:Infinidoge/nix-minecraft"
-
-[inputs.nix-minecraft.follows]
-nixpkgs = "nixpkgs"
 
 [inputs.nixpkgs]
 url = "github:nixos/nixpkgs/nixos-unstable"
 
 [inputs.noctalia]
 url = "github:noctalia-dev/noctalia"
+exclude_follow = ["nixpkgs"]
 
 [inputs.sops-nix]
 url = "github:Mic92/sops-nix"
-
-[inputs.sops-nix.follows]
-nixpkgs = "nixpkgs"

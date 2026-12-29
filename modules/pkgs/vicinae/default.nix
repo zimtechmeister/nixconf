@@ -57,11 +57,11 @@
         cat <<EOF > "$out/bin/vicinae"
         #!${pkgs.runtimeShell}
         export XDG_DATA_DIRS="$out/share\''${XDG_DATA_DIRS:+:\$XDG_DATA_DIRS}"
-        if [ "\$1" = "server" ]; then
+        if [ "\''${1:-}" = "server" ]; then
           shift
-          exec ${pkgs.vicinae}/bin/vicinae server --config ${./settings.json} "\$@"
+          exec -a "\$0" "${pkgs.vicinae}/bin/vicinae" server --config "${./settings.json}" "\$@"
         else
-          exec ${pkgs.vicinae}/bin/vicinae "\$@"
+          exec -a "\$0" "${pkgs.vicinae}/bin/vicinae" "\$@"
         fi
         EOF
         chmod +x "$out/bin/vicinae"

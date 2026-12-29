@@ -1,19 +1,20 @@
 {
-  pkgs,
+  lib,
   makeWrapper,
   symlinkJoin,
-  writeText,
+  writeTextDir,
   fish,
   extraPackages ? [],
   interactiveShellInit ? "",
   shellAliases ? {},
 }: let
   # Generate the alias fish script from the shellAliases attrset
-  aliasLines = pkgs.lib.mapAttrsToList (name: value: "alias ${name} ${pkgs.lib.escapeShellArg value}") shellAliases;
-  aliasConfig = pkgs.lib.concatStringsSep "\n" aliasLines;
+  aliasLines = lib.mapAttrsToList (name: value: "alias ${name} ${lib.escapeShellArg value}") shellAliases;
+  aliasConfig = lib.concatStringsSep "\n" aliasLines;
 
-  # Combined config
-  combinedConfig = writeText "interactive.fish" ''
+  # Install the interactive config directly into share/fish/vendor_conf.d via symlinkJoin
+  # so it never tries to write into a read-only symlinked share/fish directory.
+  interactiveConfig = writeTextDir "share/fish/vendor_conf.d/interactive.fish" ''
     if status is-interactive
       # Disable fish greeting
       set -g fish_greeting
@@ -36,7 +37,7 @@
 in
   symlinkJoin {
     name = "fish";
-    paths = [fish] ++ extraPackages;
+    paths = [fish interactiveConfig] ++ extraPackages;
 
     nativeBuildInputs = [makeWrapper];
 
@@ -48,10 +49,6 @@ in
       makeWrapper "${fish}/bin/fish" "$out/bin/fish" \
         --prefix PATH : "$out/bin" \
         --prefix XDG_DATA_DIRS : "$out/share"
-
-      # Install the interactive config file into the fish vendor directory
-      mkdir -p "$out/share/fish/vendor_conf.d"
-      cp "${combinedConfig}" "$out/share/fish/vendor_conf.d/interactive.fish"
     '';
 
     passthru = {

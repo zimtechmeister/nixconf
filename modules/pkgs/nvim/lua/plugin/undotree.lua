@@ -1,2 +1,4 @@
-vim.cmd("packadd nvim.undotree")
-vim.keymap.set("n", "<leader>u", require("undotree").open, { desc = "toggle undotree" })
+vim.keymap.set("n", "<leader>u", function()
+    vim.cmd("packadd nvim.undotree")
+    require("undotree").open()
+end, { desc = "toggle undotree" })

@@ -10,17 +10,25 @@
     privKey = "${keyDir}/id_ed25519";
     pubKey = "${keyDir}/id_ed25519.pub";
 
-    ensureHubKey = pkgs.writeShellScript "beszel-hub-ensure-ssh-key" ''
-      set -euo pipefail
-      trap '${pkgs.coreutils}/bin/rm -f "${pubKey}.tmp"' EXIT
-      ${pkgs.coreutils}/bin/mkdir -p "${keyDir}"
-      if [ ! -f "${privKey}" ]; then
-        ${pkgs.openssh}/bin/ssh-keygen -t ed25519 -N "" -C "" -q -f "${privKey}"
-        ${pkgs.coreutils}/bin/chmod 0600 "${privKey}"
-      fi
-      ${pkgs.openssh}/bin/ssh-keygen -y -f "${privKey}" > "${pubKey}.tmp"
-      ${pkgs.coreutils}/bin/mv -f "${pubKey}.tmp" "${pubKey}"
-    '';
+    ensureHubKey = pkgs.writeShellApplication {
+      name = "beszel-hub-ensure-ssh-key";
+      runtimeInputs = [
+        pkgs.coreutils
+        pkgs.openssh
+      ];
+      text = ''
+        trap 'rm -f ${lib.escapeShellArg "${pubKey}.tmp"}' EXIT
+        mkdir -p ${lib.escapeShellArg keyDir}
+        if [ ! -f ${lib.escapeShellArg privKey} ]; then
+          ssh-keygen -t ed25519 -N "" -C "" -q -f ${lib.escapeShellArg privKey}
+          chmod 0600 ${lib.escapeShellArg privKey}
+        fi
+        if [ ! -f ${lib.escapeShellArg pubKey} ] || [ ${lib.escapeShellArg privKey} -nt ${lib.escapeShellArg pubKey} ]; then
+          ssh-keygen -y -f ${lib.escapeShellArg privKey} > ${lib.escapeShellArg "${pubKey}.tmp"}
+          mv -f ${lib.escapeShellArg "${pubKey}.tmp"} ${lib.escapeShellArg pubKey}
+        fi
+      '';
+    };
   in {
     services.beszel.hub = {
       enable = true;
@@ -35,7 +43,7 @@
     # serves so the local beszel-agent can load the public key via LoadCredential
     # without manual key copying or extra secrets.
     systemd.services.beszel-hub.serviceConfig.ExecStartPre = lib.mkBefore [
-      "${ensureHubKey}"
+      (lib.getExe ensureHubKey)
     ];
 
     services.beszel.agent = {

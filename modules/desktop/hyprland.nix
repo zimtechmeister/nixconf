@@ -5,9 +5,13 @@
 }: {
   flake.nixosModules.hyprland = {
     pkgs,
+    lib,
     config,
     ...
-  }: {
+  }: let
+    sysPkgs = self.packages.${pkgs.stdenv.hostPlatform.system};
+    desktopsDir = config.services.displayManager.sessionData.desktops;
+  in {
     imports = [
       self.nixosModules.audio
       self.nixosModules.fonts
@@ -27,7 +31,7 @@
       hyprscreenshot
       nwg-displays
 
-      self.packages.${pkgs.stdenv.hostPlatform.system}.vicinae
+      sysPkgs.vicinae
     ];
 
     nix.settings = {
@@ -44,13 +48,13 @@
     programs.hyprland = {
       enable = true;
       withUWSM = false;
-      package = self.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
-      portalPackage = self.packages.${pkgs.stdenv.hostPlatform.system}.xdg-desktop-portal-hyprland;
+      package = sysPkgs.hyprland;
+      portalPackage = sysPkgs.xdg-desktop-portal-hyprland;
     };
 
     programs.noctalia = {
       enable = true;
-      package = self.packages.${pkgs.stdenv.hostPlatform.system}.noctalia;
+      package = sysPkgs.noctalia;
       systemd.enable = true;
     };
 
@@ -60,7 +64,17 @@
       useTextGreeter = true;
       settings = {
         default_session = {
-          command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-user-session --asterisks --user-menu --cmd start-hyprland --sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions --xsessions ${config.services.displayManager.sessionData.desktops}/share/xsessions";
+          command = lib.concatStringsSep " " [
+            (lib.getExe pkgs.tuigreet)
+            "--time"
+            "--remember"
+            "--remember-user-session"
+            "--asterisks"
+            "--user-menu"
+            "--cmd start-hyprland"
+            "--sessions ${desktopsDir}/share/wayland-sessions"
+            "--xsessions ${desktopsDir}/share/xsessions"
+          ];
           user = "greeter";
         };
       };
@@ -84,7 +98,6 @@
 
       GDK_BACKEND = "wayland,x11,*";
       QT_QPA_PLATFORM = "wayland;xcb";
-      SDL_VIDEODRIVER = "wayland,x11";
       CLUTTER_BACKEND = "wayland";
     };
   };

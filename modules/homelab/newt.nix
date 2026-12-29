@@ -3,7 +3,29 @@
     config,
     lib,
     ...
-  }: {
+  }: let
+    mkHttpResource = {
+      name,
+      subdomain ? name,
+      port,
+    }: {
+      inherit name;
+      mode = "http";
+      full-domain = "${subdomain}.zechmeister.top";
+      ssl = true;
+      enabled = true;
+      auth.sso-enabled = false;
+      targets = [
+        {
+          method = "http";
+          hostname = "127.0.0.1";
+          inherit port;
+          enabled = true;
+          priority = 100;
+        }
+      ];
+    };
+  in {
     sops.secrets."newt-secret" = {
       restartUnits = ["newt.service"];
     };
@@ -23,60 +45,22 @@
       blueprint = {
         public-resources =
           lib.optionalAttrs config.services.gokapi.enable {
-            gokapi = {
+            gokapi = mkHttpResource {
               name = "gokapi";
-              mode = "http";
-              full-domain = "gokapi.zechmeister.top";
-              ssl = true;
-              enabled = true;
-              auth.sso-enabled = false;
-              targets = [
-                {
-                  method = "http";
-                  hostname = "127.0.0.1";
-                  port = config.services.gokapi.environment.GOKAPI_PORT;
-                  enabled = true;
-                  priority = 100;
-                }
-              ];
+              port = config.services.gokapi.environment.GOKAPI_PORT;
             };
           }
           // lib.optionalAttrs config.services.immich.enable {
-            immich = {
+            immich = mkHttpResource {
               name = "immich";
-              mode = "http";
-              full-domain = "immich.zechmeister.top";
-              ssl = true;
-              enabled = true;
-              auth.sso-enabled = false;
-              targets = [
-                {
-                  method = "http";
-                  hostname = "127.0.0.1";
-                  port = config.services.immich.port;
-                  enabled = true;
-                  priority = 100;
-                }
-              ];
+              port = config.services.immich.port;
             };
           }
           // lib.optionalAttrs config.services.madeira-map.enable {
-            madeira-map = {
+            madeira-map = mkHttpResource {
               name = "madeira-map";
-              mode = "http";
-              full-domain = "madeira.zechmeister.top";
-              ssl = true;
-              enabled = true;
-              auth.sso-enabled = false;
-              targets = [
-                {
-                  method = "http";
-                  hostname = "127.0.0.1";
-                  port = config.services.madeira-map.port;
-                  enabled = true;
-                  priority = 100;
-                }
-              ];
+              subdomain = "madeira";
+              port = config.services.madeira-map.port;
             };
           }
           // lib.optionalAttrs (config.services.minecraft-servers.enable or false) {

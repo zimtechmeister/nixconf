@@ -29,7 +29,10 @@
         nix
         self'.packages.check-workarounds
       ];
-      text = builtins.readFile ./_ci-verify.sh;
+      text = ''
+        export CI_VERIFY_SYSTEM=${lib.escapeShellArg pkgs.stdenv.hostPlatform.system}
+        ${builtins.readFile ./_ci-verify.sh}
+      '';
     };
   in {
     packages = {

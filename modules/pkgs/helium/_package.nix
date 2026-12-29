@@ -220,7 +220,7 @@ in
         --prefix LD_LIBRARY_PATH : "${rpath}"
         --prefix PATH : "${binpath}"
         --suffix PATH : "${lib.makeBinPath [xdg-utils coreutils]}"
-        --set CHROME_WRAPPER "${finalAttrs.pname}"
+        --set WRAPPER "${finalAttrs.pname}"
         --prefix QT_PLUGIN_PATH : "${qt6.qtbase}/lib/qt-6/plugins"
         ${optionalString plasmaSupport ''
         --prefix QT_PLUGIN_PATH : "${kdePackages.plasma-integration}/lib/qt-6/plugins"
@@ -234,7 +234,9 @@ in
       ''}
         --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto}}"
         --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--enable-wayland-ime=true}}"
+        ${optionalString (commandLineArgs != "") ''
         --add-flags ${escapeShellArg commandLineArgs}
+      ''}
       )
     '';
 

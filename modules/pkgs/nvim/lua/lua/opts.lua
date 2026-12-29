@@ -1,5 +1,3 @@
-vim.loader.enable()
-
 -- General
 vim.opt.undofile       = true  -- Enable persistent undo (see also `:h undodir`)
 

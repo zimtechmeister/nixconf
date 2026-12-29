@@ -32,7 +32,6 @@
     ];
 
     nixconf.monitoring = {
-      diskUsageThreshold = 85;
       watchedServices = [
         "nixos-upgrade"
         "tailscaled"
@@ -96,7 +95,6 @@
     networking = {
       hostName = "vps";
       nftables.enable = true;
-      firewall.checkReversePath = "loose";
       useNetworkd = true;
       useDHCP = false;
       nameservers = [
@@ -142,6 +140,10 @@
     systemd.timers.nh-clean.timerConfig.RandomizedDelaySec = "30min";
 
     nix = {
+      channel.enable = false;
+      registry.nixpkgs.flake = inputs.nixpkgs;
+      nixPath = ["nixpkgs=flake:nixpkgs"];
+
       optimise = {
         automatic = true;
         dates = ["02:00"];
