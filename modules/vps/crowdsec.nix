@@ -45,11 +45,5 @@
       enable = true;
       registerBouncer.enable = true;
     };
-
-    # WORKAROUND(crowdsec-bouncer-nftables-order): Order crowdsec-firewall-bouncer after nftables.service to avoid a boot race
-    # Upstream: https://github.com/NixOS/nixpkgs/issues/476253
-    # Added: 2026-12-29
-    # Remove when: Upstream nixpkgs crowdsec-firewall-bouncer module orders itself after nftables.service
-    systemd.services.crowdsec-firewall-bouncer.after = ["nftables.service"];
   };
 }
