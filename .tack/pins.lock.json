@@ -35,18 +35,18 @@
     "type": "github",
     "owner": "feel-co",
     "repo": "hjem",
-    "rev": "30de372598c69d4e9e60d8dc475b94ade5374f6d",
-    "narHash": "sha256-olKRa9I/qbBn7Al2xLxLUNc4Bv+vYikOXwHlxkswUTw=",
-    "lastModified": 1797908924,
+    "rev": "c498394da46e48fd817dfeefe513ad60fadaab23",
+    "narHash": "sha256-185V9XkUsBkIVpNO/pWF8sZcXdtsko5lJCEwOBiPu2E=",
+    "lastModified": 1798581216,
     "public": true
   },
   "hyprland": {
     "type": "github",
     "owner": "hyprwm",
     "repo": "Hyprland",
-    "rev": "264cd9e680cbdf243ba23946e6e56c5574e21d93",
-    "narHash": "sha256-yr+ANhnPUgLt2HyXW0B8HW4JAAMRe6ShFy/4c0Ah+Sk=",
-    "lastModified": 1798302102,
+    "rev": "5e2143268398081cdd8f58f135f171b109afad65",
+    "narHash": "sha256-JLoH60hU9bjegREaFAsTSgbQoul0QuN018/eQr8ijsI=",
+    "lastModified": 1798589431,
     "public": true
   },
   "import-tree": {
@@ -89,18 +89,18 @@
     "type": "github",
     "owner": "Infinidoge",
     "repo": "nix-minecraft",
-    "rev": "87ff02a3ec99fdbe02ffd23eaeaec8286daff154",
-    "narHash": "sha256-LwqurerrRfsvg0jkXZnqSur5nJmWL5G/uLw5jsJb09A=",
-    "lastModified": 1798437046,
+    "rev": "34fdd8abca01d01df3d2049a95fce56f5e8821ef",
+    "narHash": "sha256-f2pm9ZPRhLACP121PNC2YF4cwmlk/v0snZMuHQ2Yccc=",
+    "lastModified": 1798526987,
     "public": true
   },
   "nixpkgs": {
     "type": "github",
     "owner": "nixos",
     "repo": "nixpkgs",
-    "rev": "08188e72276848880a783b2a36619fe3766f3173",
-    "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
-    "lastModified": 1798271609,
+    "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+    "narHash": "sha256-5MIUMnEVzI7fB5zVYtp7fVQCyDzDlwexov826oEZs/E=",
+    "lastModified": 1798465808,
     "public": true
   },
   "noctalia": {
