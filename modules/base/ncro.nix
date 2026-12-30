@@ -16,10 +16,16 @@
       settings = {
         logging.timestamps = false;
 
+        # Match Nix's default http-connections (25) instead of ncro's default 8 so mass
+        # .narinfo queries aren't throttled per upstream.
+        cache.mass_query.per_upstream_max_inflight = 24;
+
         upstreams = lib.mkBefore (
+          # Same priority as cache.nixos.org so ncro races both in parallel:
+          # on LAN Harmonia wins (~1-3ms), while away over WAN cache.nixos.org wins.
           lib.optional useHarmoniaClient {
             url = "https://harmonia.zechmeister.top";
-            priority = 5;
+            priority = 10;
             public_key = "optiplex3000-1:pIayYzgmtF5D4u4Asq5sonF6L+oIt1JU8kF+lYEuU3Q=";
             on_unavailable = "skip";
           }
@@ -27,6 +33,9 @@
             {
               url = "https://cache.nixos.org";
               priority = 10;
+              # Let Nix fetch large NARs directly from Fastly over HTTP/2 instead of
+              # proxying bodies through ncro's HTTP/1.1 client.
+              nar_url_mode = "to_upstream";
               public_key = "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=";
             }
             {

@@ -86,6 +86,8 @@
       settings = {
         trusted-users = ["root"];
         experimental-features = ["nix-command" "flakes"];
+        # 128 MiB download buffer (default 1 MiB) avoids libcurl stalls while unpacking large NARs.
+        download-buffer-size = 134217728;
         secret-key-files = [
           config.sops.secrets."nix-signing-key".path
         ];

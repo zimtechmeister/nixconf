@@ -39,13 +39,13 @@
     services.ncro.settings.upstreams = lib.mkIf useNcro [
       {
         url = "https://hyprland.cachix.org";
-        priority = 30;
+        priority = 20;
         public_key = "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=";
         on_unavailable = "skip";
       }
       {
         url = "https://noctalia.cachix.org";
-        priority = 30;
+        priority = 20;
         public_key = "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=";
         on_unavailable = "skip";
       }

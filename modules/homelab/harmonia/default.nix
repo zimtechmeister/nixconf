@@ -124,17 +124,29 @@
         signKeyPaths = [config.sops.secrets."nix-signing-key".path];
         settings = {
           bind = "127.0.0.1:5000";
-          priority = 30;
+          # Lower advertised priority than cache.nixos.org (40) and Cachix (41) so non-ncro
+          # clients (e.g. vps) pull stock nixpkgs from CDN and only fetch custom/unfree paths here.
+          priority = 50;
+          workers = 8;
         };
+      };
+
+      services.nginx.upstreams.harmonia = {
+        servers."127.0.0.1:5000" = {};
+        extraConfig = ''
+          keepalive 32;
+        '';
       };
 
       services.nginx.virtualHosts."harmonia.zechmeister.top" = {
         useACMEHost = "zechmeister.top";
         forceSSL = true;
         locations."/" = {
-          proxyPass = "http://127.0.0.1:5000";
+          proxyPass = "http://harmonia";
           extraConfig = ''
             proxy_buffering off;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
           '';
         };
       };
@@ -144,13 +156,13 @@
       services.ncro.settings.upstreams = lib.mkIf (cfg.enable && useNcro) [
         {
           url = "https://hyprland.cachix.org";
-          priority = 30;
+          priority = 20;
           public_key = "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=";
           on_unavailable = "skip";
         }
         {
           url = "https://noctalia.cachix.org";
-          priority = 30;
+          priority = 20;
           public_key = "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4=";
           on_unavailable = "skip";
         }
