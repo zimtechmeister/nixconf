@@ -20,9 +20,9 @@
         PORT = "3001";
         NEXTAUTH_URL = "https://karakeep.zechmeister.top";
         DISABLE_NEW_RELEASE_CHECK = "true";
-        OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/";
-        INFERENCE_TEXT_MODEL = "gemini-2.5-flash";
-        INFERENCE_IMAGE_MODEL = "gemini-2.5-flash";
+        OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
+        INFERENCE_TEXT_MODEL = "gemini-3.5-flash-lite";
+        INFERENCE_IMAGE_MODEL = "gemini-3.5-flash-lite";
       };
     };
 
