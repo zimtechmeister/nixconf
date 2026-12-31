@@ -15,6 +15,7 @@
       self.nixosModules.beszel
       self.nixosModules.paperless
       self.nixosModules.actual
+      self.nixosModules.karakeep
       self.nixosModules.t3code
     ];
   };
