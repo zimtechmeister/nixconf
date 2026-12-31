@@ -53,19 +53,19 @@
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Enable nightly tack pins update, local CI verification, and automatic T3 Code autofix threads on failure.";
+        description = "Enable weekly tack pins update, local CI verification, and automatic T3 Code autofix threads on failure.";
       };
 
       schedule = lib.mkOption {
         type = lib.types.str;
-        default = "*-*-* 02:30:00";
-        description = "Systemd OnCalendar schedule for the nightly tack pins update and verification run.";
+        default = "Sun *-*-* 02:30:00";
+        description = "Systemd OnCalendar schedule for the weekly tack pins update and verification run.";
       };
 
       hosts = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = ["optiplex3000" "vps" "t480" "tower"];
-        description = "NixOS host configurations to build during nightly verification (and warm in Harmonia).";
+        description = "NixOS host configurations to build during weekly verification (and warm in Harmonia).";
       };
 
       projectDir = lib.mkOption {
@@ -185,12 +185,12 @@
         self.nixosConfigurations.vps.config.system.build.toplevel
       ];
 
-      # Nightly pins updater & local CI:
+      # Weekly pins updater & local CI:
       # Updates .tack pins, builds all active hosts + custom packages (warming & GC-rooting
       # Harmonia), pushes .tack to master when green, or kicks off a T3 Code worktree thread
       # on optiplex3000 to fix failures and open a verified green PR.
       systemd.services.nixconf-flake-update = lib.mkIf cfg.enable {
-        description = "Nightly nixconf tack pins update, local CI verification, and T3 autofix";
+        description = "Weekly nixconf tack pins update, local CI verification, and T3 autofix";
         after = ["network-online.target"];
         wants = ["network-online.target"];
         restartIfChanged = false;
@@ -229,7 +229,7 @@
       };
 
       systemd.timers.nixconf-flake-update = lib.mkIf cfg.enable {
-        description = "Nightly nixconf tack pins update and verification";
+        description = "Weekly nixconf tack pins update and verification";
         wantedBy = ["timers.target"];
         timerConfig = {
           OnCalendar = cfg.schedule;
@@ -238,7 +238,7 @@
         };
       };
 
-      # Nightly host deployment: pulls the already-verified master branch (no separate pin update),
+      # Weekly host deployment: pulls the already-verified master branch (no separate pin update),
       # builds optiplex3000 (+ vps closure via extraDependencies, warming Harmonia), activates,
       # and reboots if kernel/initrd/modules changed.
       systemd.services.harmonia-deploy = {
@@ -268,10 +268,10 @@
       };
 
       systemd.timers.harmonia-deploy = {
-        description = "Nightly nixconf deployment and Harmonia cache build";
+        description = "Weekly nixconf deployment and Harmonia cache build";
         wantedBy = ["timers.target"];
         timerConfig = {
-          OnCalendar = "*-*-* 03:15:00";
+          OnCalendar = "Sun *-*-* 03:15:00";
           RandomizedDelaySec = "15min";
           Persistent = true;
         };

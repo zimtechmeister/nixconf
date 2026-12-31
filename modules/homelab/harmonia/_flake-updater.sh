@@ -145,7 +145,7 @@ if [ "$lockChanged" = 1 ] || [ "${FORCE_VERIFY:-0}" = 1 ]; then
         jq -n \
           --arg state "success" \
           --arg context "${host}/ci" \
-          --arg description "Nightly tack pins verified (hosts=${hosts_csv}, packages, fmt, workarounds)" \
+          --arg description "Weekly tack pins verified (hosts=${hosts_csv}, packages, fmt, workarounds)" \
           '{state: $state, context: $context, description: $description}' \
           | run_as_t3_user gh api "repos/${github_nwo}/statuses/${pushed_sha}" \
             --method POST --input - >/dev/null 2>&1 || true
@@ -158,7 +158,7 @@ if [ "$lockChanged" = 1 ] || [ "${FORCE_VERIFY:-0}" = 1 ]; then
     rm -rf "$run_logs"
     run_logs=""
   else
-    echo "Nightly verification failed; staging failure artifacts for T3 autofix..."
+    echo "Weekly verification failed; staging failure artifacts for T3 autofix..."
     cp -r "$repo/.tack" "$run_logs/tack"
     printf '%s\n' "$base_sha" >"$run_logs/base_sha"
     chmod -R a+rX "$run_logs"
@@ -177,7 +177,7 @@ if [ "$lockChanged" = 1 ] || [ "${FORCE_VERIFY:-0}" = 1 ]; then
         "$failed_steps" "$pr_url" "$last_failure" | "${NOTIFY_BIN}" \
         --priority default \
         --tags warning \
-        "[$host] Nightly tack update still failing (PR #${pr_num} open)" || true
+        "[$host] Weekly tack update still failing (PR #${pr_num} open)" || true
       handled_alert=1
       exit 1
     fi
@@ -186,7 +186,7 @@ if [ "$lockChanged" = 1 ] || [ "${FORCE_VERIFY:-0}" = 1 ]; then
     log_excerpt="$(tail -n 120 "$last_failure/failure.log" 2>/dev/null || true)"
 
     prompt="$(cat <<EOF
-Nightly tack pins update verification failed on $host ($today).
+Weekly tack pins update verification failed on $host ($today).
 
 - Base master commit: $base_sha
 - Failed steps: $failed_steps
@@ -204,7 +204,7 @@ Nightly tack pins update verification failed on $host ($today).
    b. **Upstream fix PR via \`tack\`**: if an open upstream PR already fixes the regression in a pin (e.g. a \`nixpkgs\` module/leaf package or a smaller pin like \`hyprland\`, \`noctalia\`, \`hjem\`, \`sops-nix\`, \`disko\`), prefer applying it with \`tack patch add <pin> <pr-url>\` (avoid patching \`nixpkgs\` if the PR triggers massive core rebuilds). \`tack update\` automatically removes PR patches once merged upstream, so no \`WORKAROUNDS.md\` entry is needed — just note the PR patch in the PR description.
    c. **Nix-side temporary workaround**: if no suitable upstream PR can be applied via \`tack\` and an \`overrideAttrs\`, \`override\`, custom patch, or version pin is required:
       - Document it directly above the code with a structured \`# WORKAROUND(<id>):\` header (\`Upstream:\`, \`Added:\`, \`Remove when:\`).
-      - Search upstream (e.g. NixOS/nixpkgs issues/PRs) for the relevant issue or PR URL so future nightly runs can automatically detect when it resolves.
+      - Search upstream (e.g. NixOS/nixpkgs issues/PRs) for the relevant issue or PR URL so future weekly runs can automatically detect when it resolves.
       - Add a Nix version guard (\`lib.warnIf\` / \`assert\`) when targeting a specific broken version.
       - Add the matching row to \`WORKAROUNDS.md\`.
 5. Stage any new files with \`git add\`, run \`nix fmt -- .\` if needed, and run \`nix run .#ci-verify\` until every check (formatting, workarounds lint, all 4 active hosts, and custom packages) passes.
@@ -219,7 +219,7 @@ $log_excerpt
 EOF
 )"
 
-    if launched="$(launch_t3_thread "Fix nightly tack update (${today})" "$fix_branch" "$prompt")"; then
+    if launched="$(launch_t3_thread "Fix weekly tack update (${today})" "$fix_branch" "$prompt")"; then
       thread_id="$(printf '%s' "$launched" | jq -r '.threadId // empty')"
       thread_link="$(printf '%s' "$launched" | jq -r '.link // empty')"
       echo "Launched T3 autofix thread ${thread_id} (${thread_link}) on branch ${fix_branch}."

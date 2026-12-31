@@ -59,11 +59,12 @@
       nh = {
         enable = true;
         flake = lib.mkDefault "/home/tim/nixconf";
-        # Keep at least 2 generations (current + 1 rollback) even if older than 3 days.
+        # Keep at least 2 generations (current + 1 rollback) and anything from the last 7 days.
+        # Run weekly before the Sunday 02:30 flake update so Harmonia keeps closures cached all week.
         clean = {
           enable = true;
-          dates = "01:00";
-          extraArgs = "--keep 2 --keep-since 3d";
+          dates = "Sun *-*-* 01:00:00";
+          extraArgs = "--keep 2 --keep-since 7d";
         };
       };
     };
@@ -78,7 +79,7 @@
 
       optimise = {
         automatic = true;
-        dates = ["03:45"];
+        dates = ["Sun *-*-* 03:45:00"];
         randomizedDelaySec = "45min";
         persistent = true;
       };

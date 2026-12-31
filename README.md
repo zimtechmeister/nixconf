@@ -193,15 +193,17 @@ Headless T3 Code is configured declaratively in [modules/homelab/t3code.nix](mod
    t3 connect status
    ```
 
-# Automated Nightly Updates & Local CI
+# Automated Updates & Local CI
 
-`optiplex3000` acts as both the Harmonia binary cache and the local CI engine (configured in [modules/homelab/harmonia.nix](modules/homelab/harmonia.nix), customizable via `nixconf.flakeUpdater.*`):
+`optiplex3000` acts as both the Harmonia binary cache and the local CI engine (configured in [modules/homelab/harmonia/default.nix](modules/homelab/harmonia/default.nix), customizable via `nixconf.flakeUpdater.*`):
 
-- **Nightly pins check (`nixconf-flake-update.timer`, daily 02:30)**: runs `tack update`, runs `nix run .#ci-verify` across all active hosts (`optiplex3000`, `vps`, `t480`, `tower`), custom packages, formatting, and workaround checks.
-  - **Green**: commits & pushes `.tack/` to `master`, publishes a green `optiplex3000/ci` GitHub commit status, and warms Harmonia for all hosts.
+- **Weekly pins check (`nixconf-flake-update.timer`, Sundays 02:30)**: runs `tack update`, runs `nix run .#ci-verify` across all active hosts (`optiplex3000`, `vps`, `t480`, `tower`), custom packages, formatting, and workaround checks.
+  - **Green**: commits & pushes `.tack/` to `master`, publishes a green `optiplex3000/ci` GitHub commit status, and warms & GC-roots Harmonia for all hosts.
   - **Red**: leaves `master` untouched, saves the failing `.tack/` and logs under `/var/lib/harmonia-updater/last-failure/`, and starts an isolated worktree T3 Code thread on `optiplex3000` to fix the failure, verify green, and open a PR (deduped if an open `fix/flake-update-*` PR already exists).
   - **Workaround cleanup**: checks tracked upstream GitHub issues/PRs in [WORKAROUNDS.md](WORKAROUNDS.md) and starts a cleanup T3 thread when an upstream issue/PR closes.
-- **Nightly deployment (`harmonia-deploy.timer`, daily 03:15)**: pulls `master` (no separate pin update), builds/activates `optiplex3000` (rebooting if kernel/initrd/modules changed), and keeps the `vps` closure cached for nightly 04:00 `vps-auto-upgrade`.
+- **Weekly garbage collection (`nh-clean.timer`, Sundays 01:00)**: runs once a week right before the Sunday update cycle (`--keep 2 --keep-since 7d`), keeping Harmonia's pinned closures intact all week.
+- **Weekly deployment (`harmonia-deploy.timer`, Sundays 03:15)**: pulls `master` (no separate pin update), builds/activates `optiplex3000` (rebooting if kernel/initrd/modules changed), and keeps the `vps` closure cached for the Sunday 04:00 `vps-auto-upgrade`.
+- **Weekly store optimisation (`nix-optimise.timer`, Sundays 03:45 / 02:00 on `vps`)**: deduplicates `/nix/store` via hardlinks once a week.
 
 ## Manual Verification Commands
 ```bash

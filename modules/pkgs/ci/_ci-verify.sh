@@ -210,10 +210,15 @@ promote_gc_roots() {
   local prefix="$1"
   [ -n "$gc_root_dir" ] || return 0
   rm -f "${gc_root_dir}/${prefix}" "${gc_root_dir}/${prefix}-"*
-  local link
+  local link target dest
   for link in "${gc_staging_dir}/${prefix}" "${gc_staging_dir}/${prefix}-"*; do
     [ -L "$link" ] || continue
-    mv -f "$link" "${gc_root_dir}/$(basename "$link")"
+    target="$(readlink -f "$link")"
+    dest="${gc_root_dir}/$(basename "$link")"
+    # Register an indirect GC root at the final path; moving a staging symlink leaves
+    # Nix's /nix/var/nix/gcroots/auto entry pointing at the deleted staging directory.
+    nix-store --add-root "$dest" --indirect --realise "$target" >/dev/null
+    rm -f "$link"
   done
 }
 

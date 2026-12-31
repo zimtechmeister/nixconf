@@ -131,11 +131,11 @@
     };
 
     # Keep Nix & journald lean for 2 GiB RAM / 60 GiB HDD while always keeping 1 rollback generation.
-    # Schedule optimise well before the nightly 04:00 vps-auto-upgrade window to avoid OOM/IO contention.
+    # Run GC and optimise weekly before the Sunday 04:00 vps-auto-upgrade window to avoid OOM/IO contention.
     programs.nh.clean = {
       enable = true;
-      dates = "01:00";
-      extraArgs = "--keep 2 --keep-since 3d";
+      dates = "Sun *-*-* 01:00:00";
+      extraArgs = "--keep 2 --keep-since 7d";
     };
     systemd.timers.nh-clean.timerConfig.RandomizedDelaySec = "30min";
 
@@ -146,7 +146,7 @@
 
       optimise = {
         automatic = true;
-        dates = ["02:00"];
+        dates = ["Sun *-*-* 02:00:00"];
         randomizedDelaySec = "30min";
         persistent = true;
       };

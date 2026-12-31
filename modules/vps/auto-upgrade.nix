@@ -46,7 +46,7 @@
       serviceConfig = {
         Type = "oneshot";
         ExecStart = lib.getExe upgradeScript;
-        # Keep nightly nix eval below critical VPS services (pangolin, traefik, crowdsec).
+        # Keep weekly nix eval below critical VPS services (pangolin, traefik, crowdsec).
         OOMScoreAdjust = 500;
         Nice = 19;
         IOSchedulingClass = "idle";
@@ -55,10 +55,10 @@
     };
 
     systemd.timers.nixos-upgrade = {
-      description = "Nightly NixOS cache-only upgrade";
+      description = "Weekly NixOS cache-only upgrade";
       wantedBy = ["timers.target"];
       timerConfig = {
-        OnCalendar = "*-*-* 04:00:00";
+        OnCalendar = "Sun *-*-* 04:00:00";
         RandomizedDelaySec = "30min";
         Persistent = true;
       };
