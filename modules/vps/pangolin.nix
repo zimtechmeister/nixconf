@@ -40,9 +40,9 @@
           disable_signup_without_invite = true;
           disable_user_create_org = true;
           # WORKAROUND(pangolin-acme-cert-sync): Disable ACME cert sync to stop log spam
-          # Upstream: none — Pangolin ACME cert sync logs repeatedly when enabled
+          # Upstream: https://github.com/NixOS/nixpkgs/pull/609625
           # Added: 2026-12-29
-          # Remove when: Upstream Pangolin fixes ACME cert sync log spam so the default (true) can be restored
+          # Remove when: Upstream nixpkgs services.pangolin fixes ACME cert sync permissions so the default (true) can be restored
           enable_acme_cert_sync = false;
           # Uncomment when enabling Minecraft TCP tunneling:
           # allow_raw_resources = true;
