@@ -26,6 +26,10 @@
       };
     };
 
+    # Next.js standalone exits with 143 (128 + SIGTERM) on normal stop/restart,
+    # which would otherwise trigger OnFailure= ntfy alerts during deploys.
+    systemd.services.karakeep-web.serviceConfig.SuccessExitStatus = [143];
+
     services.nginx.virtualHosts."karakeep.zechmeister.top" = {
       useACMEHost = "zechmeister.top";
       forceSSL = true;
