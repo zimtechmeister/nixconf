@@ -40,7 +40,6 @@
       yt-dlp
       antigravity-cli
       antigravity-hub
-      antigravity-acp
       sysPkgs.t3code
 
       # Languages
