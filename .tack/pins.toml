@@ -41,3 +41,6 @@ exclude_follow = ["nixpkgs"]
 
 [inputs.sops-nix]
 url = "github:Mic92/sops-nix"
+
+[inputs.nib]
+url = "github:manic-systems/nib"

@@ -1,4 +1,10 @@
-{pkgs, ...}: let
+{
+  pkgs,
+  inputs,
+  ...
+}: let
+  nibPkg = inputs.nib.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
   # Define plugins and extra packages
   plugins = with pkgs.vimPlugins; [
     nvim-lspconfig
@@ -35,7 +41,7 @@
     lua-language-server
     jdt-language-server # java
     clang-tools # c/c++
-    nixd # nix
+    nibPkg # nix
     alejandra # nix formatter
     tinymist # typst
 

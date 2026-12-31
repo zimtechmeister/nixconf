@@ -4,7 +4,7 @@
 vim.lsp.enable('lua_ls')
 vim.lsp.enable('clangd')
 vim.lsp.enable('jdtls')
-vim.lsp.enable('nixd')
+vim.lsp.enable('nib')
 vim.lsp.enable('tinymist')
 
 vim.api.nvim_create_autocmd('LspAttach', {
