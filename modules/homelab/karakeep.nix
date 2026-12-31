@@ -2,15 +2,27 @@
   flake.nixosModules.karakeep = {config, ...}: let
     karakeepEnv = config.services.karakeep.extraEnvironment;
   in {
+    # Expected key in secrets/hosts/<host>.yaml:
+    #   karakeep-env: |
+    #     OPENAI_API_KEY=<gemini-api-key>
+    sops.secrets."karakeep-env" = {
+      owner = "karakeep";
+      mode = "0400";
+    };
+
     # First-time setup: visit https://karakeep.zechmeister.top after deploying
     # to create your account.
     services.karakeep = {
       enable = true;
+      environmentFile = config.sops.secrets."karakeep-env".path;
       extraEnvironment = {
         HOSTNAME = "127.0.0.1";
         PORT = "3001";
         NEXTAUTH_URL = "https://karakeep.zechmeister.top";
         DISABLE_NEW_RELEASE_CHECK = "true";
+        OPENAI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/";
+        INFERENCE_TEXT_MODEL = "gemini-2.5-flash";
+        INFERENCE_IMAGE_MODEL = "gemini-2.5-flash";
       };
     };
 
