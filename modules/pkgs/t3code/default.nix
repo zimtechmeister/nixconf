@@ -1,9 +1,9 @@
 {
   perSystem = {pkgs, ...}: let
-    # WORKAROUND(t3code-env-example): Copy .env.example to .env during postPatch so t3code.unwrapped builds cleanly
-    # Upstream: none — nixpkgs t3code.unwrapped build requires .env copied from .env.example
+    # WORKAROUND(t3code-env-example): Copy .env.example to .env during postPatch so t3code.unwrapped enables T3 Connect
+    # Upstream: https://github.com/NixOS/nixpkgs/pull/609626
     # Added: 2026-12-29
-    # Remove when: Upstream nixpkgs t3code.unwrapped builds without copying .env.example to .env
+    # Remove when: Upstream nixpkgs t3code.unwrapped copies .env.example to .env by default for T3 Connect
     t3codeUnwrapped = pkgs.t3code.unwrapped.overrideAttrs (old: {
       postPatch =
         (old.postPatch or "")

@@ -32,6 +32,6 @@ The nightly updater on `optiplex3000` runs `nix run .#check-workarounds -- --che
 
 | ID | Location | Upstream | Added | Remove when |
 | --- | --- | --- | --- | --- |
-| `gokapi-working-directory` | `modules/homelab/gokapi.nix` | none — upstream nixpkgs services.gokapi enables DynamicUser without WorkingDirectory | 2026-12-29 | Upstream nixpkgs services.gokapi sets WorkingDirectory or configures an absolute SQLite path by default |
-| `pangolin-acme-cert-sync` | `modules/vps/pangolin.nix` | none — Pangolin ACME cert sync logs repeatedly when enabled | 2026-12-29 | Upstream Pangolin fixes ACME cert sync log spam so the default (true) can be restored |
-| `t3code-env-example` | `modules/pkgs/t3code/default.nix` | none — nixpkgs t3code.unwrapped build requires .env copied from .env.example | 2026-12-29 | Upstream nixpkgs t3code.unwrapped builds without copying .env.example to .env |
+| `gokapi-working-directory` | `modules/homelab/gokapi.nix` | https://github.com/NixOS/nixpkgs/pull/609624 | 2026-12-29 | Upstream nixpkgs services.gokapi sets WorkingDirectory or configures an absolute SQLite path by default |
+| `pangolin-acme-cert-sync` | `modules/vps/pangolin.nix` | https://github.com/NixOS/nixpkgs/pull/609625 | 2026-12-29 | Upstream nixpkgs services.pangolin fixes ACME cert sync permissions so the default (true) can be restored |
+| `t3code-env-example` | `modules/pkgs/t3code/default.nix` | https://github.com/NixOS/nixpkgs/pull/609626 | 2026-12-29 | Upstream nixpkgs t3code.unwrapped copies .env.example to .env by default for T3 Connect |
