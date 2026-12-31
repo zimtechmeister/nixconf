@@ -24,24 +24,11 @@
       self.nixosModules.ssh
       self.nixosModules.users
       self.nixosModules.zram
-      self.nixosModules.monitoring
       self.nixosModules.tailscale
       self.nixosModules.pangolin
       self.nixosModules.crowdsec
       self.nixosModules.vps-auto-upgrade
     ];
-
-    nixconf.monitoring = {
-      watchedServices = [
-        "nixos-upgrade"
-        "tailscaled"
-        "pangolin"
-        "gerbil"
-        "traefik"
-        "crowdsec"
-        "crowdsec-firewall-bouncer"
-      ];
-    };
 
     nixpkgs.hostPlatform = "x86_64-linux";
     nixpkgs.config.allowUnfree = true;

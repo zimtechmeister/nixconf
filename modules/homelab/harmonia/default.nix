@@ -213,7 +213,6 @@
               else "0";
             DEPLOY_KEY = config.sops.secrets."github-deploy-key".path;
             GITHUB_KNOWN_HOSTS = "${githubKnownHosts}";
-            NOTIFY_BIN = config.nixconf.monitoring.notifyBin;
             CI_VERIFY_BIN = lib.getExe self.packages.${system}.ci-verify;
             CHECK_WORKAROUNDS_BIN = lib.getExe self.packages.${system}.check-workarounds;
             T3_BIN = lib.getExe' self.packages.${system}.t3code "t3";

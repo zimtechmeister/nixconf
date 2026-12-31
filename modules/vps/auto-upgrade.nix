@@ -40,7 +40,6 @@
           FLAKE = "github:zimtechmeister/nixconf";
           CACHE = "https://harmonia.zechmeister.top";
           HC_URL_PATH = config.sops.secrets."healthchecks-update-url".path;
-          NOTIFY_BIN = config.nixconf.monitoring.notifyBin;
         };
 
       serviceConfig = {

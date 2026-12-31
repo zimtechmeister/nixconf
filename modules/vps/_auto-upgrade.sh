@@ -74,10 +74,6 @@ case "$http_code" in
     echo "Target $outPath is not cached on ${cache} yet (HTTP 404); skipping upgrade."
     msg="Target $outPath was not cached on ${cache} yet; skipping upgrade."
     hc_ping "" "$msg"
-    printf '%s\n' "$msg" | "${NOTIFY_BIN}" \
-      --priority default \
-      --tags warning \
-      "[${host}] Upgrade skipped (not cached)" || true
     exit 0
     ;;
   *)

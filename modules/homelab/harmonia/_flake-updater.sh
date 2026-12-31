@@ -15,7 +15,6 @@ t3_home="${T3_HOME:?T3_HOME is required}"
 hosts_csv="${HOSTS_CSV:?HOSTS_CSV is required}"
 t3_uid="$(id -u "$t3_user")"
 today="$(date +%Y-%m-%d)"
-handled_alert=0
 run_logs=""
 
 declare -a t3_provider_args=()
@@ -27,17 +26,8 @@ export GIT_SSH_COMMAND="ssh -i ${DEPLOY_KEY} -o IdentitiesOnly=yes -o StrictHost
 
 # shellcheck disable=SC2329
 on_exit() {
-  local rc=$?
   if [ -n "$run_logs" ] && [ -d "$run_logs" ]; then
     rm -rf "$run_logs"
-  fi
-  if [ "$rc" -ne 0 ] && [ "$handled_alert" = 0 ]; then
-    local tail_logs
-    tail_logs="$(journalctl -u nixconf-flake-update.service -n 30 --no-pager --output=short-iso 2>&1 || true)"
-    printf '%s' "$tail_logs" | "${NOTIFY_BIN}" \
-      --priority high \
-      --tags warning,rotating_light \
-      "[$host] nixconf-flake-update failed unexpectedly" || true
   fi
 }
 trap on_exit EXIT
@@ -173,12 +163,6 @@ if [ "$lockChanged" = 1 ] || [ "${FORCE_VERIFY:-0}" = 1 ]; then
       pr_num="$(printf '%s' "$existing_pr" | jq -r '.number')"
       pr_url="$(printf '%s' "$existing_pr" | jq -r '.url')"
       echo "Open pins autofix PR #${pr_num} already exists (${pr_url}); skipping duplicate T3 thread."
-      printf 'Failed steps: %s\nExisting open PR: %s\nLogs: %s/failure.log\n' \
-        "$failed_steps" "$pr_url" "$last_failure" | "${NOTIFY_BIN}" \
-        --priority default \
-        --tags warning \
-        "[$host] Weekly tack update still failing (PR #${pr_num} open)" || true
-      handled_alert=1
       exit 1
     fi
 
@@ -223,21 +207,9 @@ EOF
       thread_id="$(printf '%s' "$launched" | jq -r '.threadId // empty')"
       thread_link="$(printf '%s' "$launched" | jq -r '.link // empty')"
       echo "Launched T3 autofix thread ${thread_id} (${thread_link}) on branch ${fix_branch}."
-      printf 'Failed steps: %s\nBranch: %s\nThread: %s\n' \
-        "$failed_steps" "$fix_branch" "${thread_link:-$thread_id}" | "${NOTIFY_BIN}" \
-        --priority high \
-        --tags warning,wrench \
-        "[$host] Tack update failed — T3 autofix started" || true
-      handled_alert=1
       exit 1
     else
       echo "ERROR: Failed to launch T3 autofix thread after retries." >&2
-      printf 'Failed steps: %s\nT3 autofix thread launch FAILED — manual check needed.\nLogs: %s/failure.log\n' \
-        "$failed_steps" "$last_failure" | "${NOTIFY_BIN}" \
-        --priority high \
-        --tags warning,rotating_light \
-        "[$host] Tack update failed (T3 launch failed)" || true
-      handled_alert=1
       exit 1
     fi
   fi
@@ -278,10 +250,7 @@ EOF
 )"
       if cleanup_launched="$(launch_t3_thread "Clean up resolved workarounds (${today})" "$cleanup_branch" "$cleanup_prompt")"; then
         cthread_link="$(printf '%s' "$cleanup_launched" | jq -r '.link // .threadId // empty')"
-        printf 'Resolved workarounds:\n%s\nThread: %s\n' "$resolved_list" "$cthread_link" | "${NOTIFY_BIN}" \
-          --priority low \
-          --tags broom \
-          "[$host] Resolved workaround(s) — T3 cleanup started" || true
+        echo "Launched T3 workaround cleanup thread (${cthread_link}) on branch ${cleanup_branch}."
       fi
     fi
   fi
